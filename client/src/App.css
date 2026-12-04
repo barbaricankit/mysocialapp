@@ -3,8 +3,11 @@
 @import "./features/view/view.css";
 @import "./features/auth/auth.css";
 @import './features/auth/input_fields/input.css';
-.App {
-  min-height: 100vh;
+body{
+  height: 100vh;
+}
+.App, #root {
+height: 100%;
 }
 hr {
   width: 100%;

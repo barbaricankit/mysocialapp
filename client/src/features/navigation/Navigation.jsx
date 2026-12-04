@@ -30,7 +30,7 @@ const Navigation = () => {
 
 	return (
 		<Box pos='sticky' top='0' zIndex={3}>
-			<Flex flexDir='column' ref={navRef} w={navWidth()} bg={bodyBg} minH='100vh'>
+			<Flex flexDir='column' ref={navRef} w={navWidth()} bg={bodyBg} minH='100%'>
 				{mobileView && <NavHeader />}
 
 				<NavDetails />

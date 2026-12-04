@@ -1,4 +1,4 @@
-import { UserDetail, NavDetails, NavHeader, TweetButton, Box, useEffect, useTheme, Flex } from '.';
+import { UserDetail, NavDetails, NavHeader, useEffect, useTheme, Flex } from '.';
 
 const BrowserNav = () => {
 	const {
@@ -31,27 +31,34 @@ const BrowserNav = () => {
 		},
 		[ mobileView, onToggle, isOpen, onClose, navRef, userProfileRef ]
 	);
+
 	const navWidth = () => {
 		if (mobileView) return '80%';
-		else if (browserView) {
-			return '100%';
-		}
+		if (browserView) return '100%';
 		return '4rem';
 	};
 
+	const showUserDetail = browserView || tabView || lgTabView;
+
 	return (
-		<Box pos='sticky' top='0' zIndex={3} minH='100vh'>
-			<Flex flexDir='column' justifyContent='space-between' h='97vh'>
-				<Flex flexDir='column' ref={navRef} w={navWidth()} bg={bodyBg} p={2}>
-					{mobileView && <NavHeader />}
-
-					<NavDetails />
-				</Flex>
-				{browserView && <TweetButton width='9rem' padding='1rem' />}
-
-				{(browserView || tabView || lgTabView) && <UserDetail />}
-			</Flex>
-		</Box>
+		<Flex
+			ref={navRef}
+			pos='sticky'
+			top='0'
+			zIndex={3}
+			alignSelf='start'
+			h='100vh'
+			maxH='100vh'
+			flexDir='column'
+			w={navWidth()}
+			bg={bodyBg}
+			borderRight='1px'
+			p={6}
+		>
+			{mobileView && <NavHeader />}
+			<NavDetails />
+			{showUserDetail && <UserDetail />}
+		</Flex>
 	);
 };
 

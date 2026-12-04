@@ -9,7 +9,7 @@ const UserName = ({ size, user }) => {
       activeStyle={{ fontWeight: 'bold' }}
       state={{ user, path: window.location.pathname }}
     >
-      <Box pl={4} pb={0}>
+      <Box>
         <Text fontWeight="600" fontSize={size} isTruncated>
           {user?.fullname}
         </Text>
