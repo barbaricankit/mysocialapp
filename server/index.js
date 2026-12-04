@@ -2,7 +2,7 @@ const express = require('express')
 const cors = require('cors')
 const app = express()
 app.use(express.json())
-app.use(cors())
+
 const corsOptions = {
   origin: [
     'https://crictweet.netlify.app'
@@ -12,7 +12,7 @@ const corsOptions = {
 };
 
 app.use(cors(corsOptions));
-app.use(cors())
+
 const MongooseConnection = require('./mongoose.db')
 MongooseConnection()
 const PORT = process.env.PORT || 8080
