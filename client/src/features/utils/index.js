@@ -11,7 +11,7 @@ import {
 	PostUser
 } from './post/index';
 import Error from './Error';
-import Loader from './Loader';
+import Loader from '../../components/Loader';
 import UserAvatar from './UserAvatar';
 import { useTheme } from '../index';
 export {
