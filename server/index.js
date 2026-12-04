@@ -1,20 +1,37 @@
+require('dotenv').config()
+
 const express = require('express')
 const cors = require('cors')
 const app = express()
 app.use(express.json())
 
-const corsOptions = {
-  origin: [
-    'https://crictweet.netlify.app'
-  ],
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-};
+const corsOrigins = process.env.CORS_ORIGINS
+  ? process.env.CORS_ORIGINS.split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean)
+  : ['https://crictweet.netlify.app']
 
-app.use(cors(corsOptions));
+app.use(
+  cors({
+    origin: corsOrigins,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  })
+)
 
 const MongooseConnection = require('./mongoose.db')
-MongooseConnection()
+
+const ensureDatabase = async (req, res, next) => {
+  try {
+    await MongooseConnection()
+    next()
+  } catch {
+    res.status(503).json({ success: false, message: 'Database unavailable' })
+  }
+}
+
+app.use(ensureDatabase)
+
 const PORT = process.env.PORT || 8080
 const userRouter = require('./routes/user.route')
 const postRouter = require('./routes/post.route')
@@ -40,21 +57,34 @@ app.use('/notification', verifyToken, notificationRouter)
 app.use('/liked', verifyToken, likedTweetRouter)
 app.use('/bookmarks', verifyToken, bookmarkRouter)
 app.use('/profile', verifyToken, profileRouter)
+
 app.get('/', async (req, res) => {
   res.json({ success: true, message: 'Social Media Server' })
 })
 
 app.get('/api/health', (req, res) => {
-  res.status(200).json({
-    status: 'OK',
-    message: 'Backend is running on Vercel'
-  });
-});
-
-app.listen(PORT, async (req, res) => {
-  console.log('Server started at PORT', PORT)
+  const dbReady = require('mongoose').connection.readyState === 1
+  res.status(dbReady ? 200 : 503).json({
+    status: dbReady ? 'OK' : 'DEGRADED',
+    message: 'Backend API',
+    database: dbReady ? 'connected' : 'disconnected',
+  })
 })
 
-app.use(async (req, res, next, err) => {
-  res.json({ success: false, message: err.message })
-})
+const startServer = async () => {
+  try {
+    await MongooseConnection()
+  } catch {
+    process.exit(1)
+  }
+
+  if (!process.env.VERCEL) {
+    app.listen(PORT, () => {
+      console.log('Server started at PORT', PORT)
+    })
+  }
+}
+
+startServer()
+
+module.exports = app
