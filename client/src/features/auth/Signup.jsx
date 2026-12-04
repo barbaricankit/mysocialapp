@@ -1,58 +1,35 @@
 import {
-	Email,
-	FirstName,
-	LastName,
-	Password,
-	ReEnterPassword,
-	SignUpButton,
-	UserName,
-	Loader,
-	Error,
-	useLocation,
-	useNavigate,
-	useSelector,
-	useEffect,
-	Flex,
-	Box
-} from '.';
+  Text,
+  NavLink,
+  Email,
+  FirstName,
+  LastName,
+  Password,
+  ReEnterPassword,
+  SignUpButton,
+  UserName,
+} from '.'
+import { SimpleGrid } from '@chakra-ui/react'
+import AuthLayout from './AuthLayout'
 
-const SignUp = () => {
-	const { status, error } = useSelector((state) => state.auth);
-	const navigate = useNavigate();
-	const navigateTo = useLocation();
-	useEffect(
-		() => {
-			if (status === 'success') {
-        navigateTo.state?.from
-        ? navigate(`/${navigateTo.state.from}`)
-        : navigate("/");
-			}
-		},
-		[ status, navigateTo, navigate ]
-	);
-	return (
-		<Box>
-			<Loader status={status} />
-			<Error status={status} error={error} />
-			<Flex
-				flexDir='column'
-				alignContent='center'
-				mt='auto'
-				justifyContent='center'
-				alignItems='center'
-				w='100vw'
-				h='100vh'
-				bg='linear-gradient(to right, #2193b0, #6dd5ed)'>
-				<FirstName />
-				<LastName />
-				<Email />
-				<UserName />
-				<Password />
-				<ReEnterPassword />
-				<SignUpButton />
-			</Flex>
-		</Box>
-	);
-};
+const SignUp = () => (
+  <AuthLayout compact title="Create Account" subtitle="Join the CricoTweet community">
+    <SimpleGrid columns={2} spacing={4}>
+      <FirstName />
+      <LastName />
+    </SimpleGrid>
+    <Email />
+    <UserName />
+    <Password />
+    <ReEnterPassword />
+    <SignUpButton />
+    <Text color="gray.500" fontSize="14px">
+      Already have an account?{' '}
+      <Text as={NavLink} to="/signin" color="blue.500" fontWeight="semibold">
+        Sign in
+      </Text>
+    </Text>
+  </AuthLayout>
+)
 
-export default SignUp;
+export default SignUp

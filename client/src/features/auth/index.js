@@ -29,7 +29,7 @@ import {
 import Login from './Login'
 import SignIn from './Signin'
 import SignUp from './Signup'
-import GuestLogin from './GuestLogin'
+import GoogleSignIn from './buttons/GoogleSignIn'
 
 export {
   Button,
@@ -56,7 +56,7 @@ export {
   ReEnterPassword,
   SignInButton,
   SignUpButton,
-  GuestLogin,
+  GoogleSignIn,
   Loader,
   Error,
   fetchSignInCall,

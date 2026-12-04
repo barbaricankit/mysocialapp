@@ -1,49 +1,18 @@
-import {
-	Box,
-	Flex,
-	Password,
-	SignInButton,
-	UserName,
-	Loader,
-	Error,
-	useLocation,
-	useNavigate,
-	useSelector,
-	useEffect
-} from '.';
+import { Text, NavLink, Password, SignInButton, UserName } from '.'
+import AuthLayout from './AuthLayout'
 
-const SignIn = () => {
-	const { status, error } = useSelector((state) => state.auth);
-	const navigate = useNavigate();
-	const navigateTo = useLocation();
+const SignIn = () => (
+  <AuthLayout compact title="Sign In" subtitle="Enter your username and password">
+    <UserName />
+    <Password />
+    <SignInButton />
+    <Text color="gray.500">
+      New to CricoTweet?{' '}
+      <Text as={NavLink} to="/signup" color="blue.500" fontWeight="semibold">
+        Sign up
+      </Text>
+    </Text>
+  </AuthLayout>
+)
 
-	useEffect(
-		() => {
-			if (status === 'success') {
-        navigateTo.state?.from
-        ? navigate(`/${navigateTo.state.from}`)
-        : navigate("/");
-			}
-		},
-		[ status, navigateTo, navigate ]
-	);
-	return (
-		<Box>
-			<Error status={status} error={error} />
-			<Loader status={status} />
-			<Flex
-				flexDir='column'
-				justifyContent='center'
-				alignItems='center'
-				w='100vw'
-				h='100vh'
-				bg='linear-gradient(to right, #2193b0, #6dd5ed)'>
-				<UserName />
-				<Password />
-				<SignInButton />
-			</Flex>
-		</Box>
-	);
-};
-
-export default SignIn;
+export default SignIn

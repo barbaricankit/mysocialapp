@@ -1,46 +1,24 @@
-import { fetchSignUpCall, useSelector, useDispatch, Button, Text, Box } from '.';
+import { fetchSignUpCall, useSelector, useDispatch, Button } from '.';
+import { isValidEmail, passwordsMismatch } from '../validation';
 
 const SignUpButton = () => {
 	const { firstname, lastname, username, password, email, reEnterPassword } = useSelector((state) => state.auth);
 	const dispatch = useDispatch();
-	const verifyPasswords = () => {
-		if (password && reEnterPassword) {
-			if (password !== reEnterPassword) {
-				return true;
-			}
-			return false;
-		}
-	};
 
-	const isFieldEmpty = () => {
-		if (firstname && lastname && username && password && email && reEnterPassword) {
-			return false;
-		}
-		return true;
-	};
+	// field-level errors (email format, password mismatch) are shown by the inputs themselves
+	const canSubmit =
+		firstname && lastname && username && password && reEnterPassword &&
+		isValidEmail(email) && !passwordsMismatch(password, reEnterPassword);
 
-	const signUp = () => {
-		const userDetail = { firstname, lastname, username, password, email };
-		!verifyPasswords() && dispatch(fetchSignUpCall(userDetail));
-	};
 	return (
-		<Box>
-			{verifyPasswords() && (
-				<Text className='red_color' m={2}>
-					The passwords do not match
-				</Text>
-			)}
-
-			<Button
-				disabled={isFieldEmpty()}
-				onClick={() => signUp()}
-				m={2}
-				bg='white'
-				color='rgb(29, 161, 242)'
-				_hover='none'>
-				SignUp
-			</Button>
-		</Box>
+		<Button
+			disabled={!canSubmit}
+			onClick={() => dispatch(fetchSignUpCall({ firstname, lastname, username, password, email }))}
+			colorScheme='blue'
+			size='lg'
+			w='100%'>
+			Sign Up
+		</Button>
 	);
 };
 
