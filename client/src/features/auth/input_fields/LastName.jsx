@@ -1,21 +1,17 @@
-import { enteredLastname, Input, Box, useSelector, useDispatch } from '.'
+import { enteredLastname, useSelector, useDispatch } from '.'
+import InputField from 'components/InputField'
 
 const LastName = () => {
   const { lastname } = useSelector((state) => state.auth)
   const dispatch = useDispatch()
   return (
-    <Box m={2}>
-      <Input
-        type="text"
-        value={lastname}
-        placeholder="Lastname"
-        _placeholder={{ color: 'rgb(29, 161, 242)' }}
-        bg="white"
-        fontSize="large"
-        color="black"
-        onChange={(e) => dispatch(enteredLastname({ value: e.target.value }))}
-      />
-    </Box>
+    <InputField
+      type="text"
+      value={lastname}
+      placeholder="Last name"
+      autoComplete="family-name"
+      onChange={(e) => dispatch(enteredLastname({ value: e.target.value }))}
+    />
   )
 }
 

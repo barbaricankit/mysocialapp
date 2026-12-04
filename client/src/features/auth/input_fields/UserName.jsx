@@ -1,21 +1,17 @@
-import { enteredUsername, Input, Box, useSelector, useDispatch } from '.'
-import './input.css'
+import { enteredUsername, useSelector, useDispatch } from '.'
+import InputField from 'components/InputField'
+
 const UserName = () => {
   const { username } = useSelector((state) => state.auth)
   const dispatch = useDispatch()
   return (
-    <Box m={2}>
-      <Input
-        type="text"
-        value={username}
-        placeholder="Username"
-        _placeholder={{ color: 'rgb(29, 161, 242)' }}
-        bg="white"
-        fontSize="large"
-        color="black"
-        onChange={(e) => dispatch(enteredUsername({ value: e.target.value }))}
-      />
-    </Box>
+    <InputField
+      type="text"
+      value={username}
+      placeholder="Username"
+      autoComplete="username"
+      onChange={(e) => dispatch(enteredUsername({ value: e.target.value }))}
+    />
   )
 }
 
