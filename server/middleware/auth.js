@@ -41,6 +41,11 @@ const verifyToken = async (req, res, next) => {
 
 const createToken = async (req, res, next) => {
   const { userId } = req
+  if (!SECRET_KEY) {
+    return res
+      .status(503)
+      .json({ success: false, message: 'Server auth is not configured' })
+  }
   try {
     const token = jwt.sign({ userId }, SECRET_KEY, {
       expiresIn: '365d',
