@@ -34,9 +34,9 @@ const commentNotification = async (req, res, next) => {
   const userIds = comments.filter((comment) => comment.user !== user._id)
   if (isPostUser) {
     if (userIds.length) {
-      const comments = await comment.populate('user').execPopulate()
-      comments.user.password = null
-      res.json({ success: true, comments })
+      await comment.populate('user')
+      comment.user.password = null
+      res.json({ success: true, comments: comment })
     } else {
       req.notifiedUserIds = userIds
       next()

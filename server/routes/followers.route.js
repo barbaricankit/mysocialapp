@@ -15,7 +15,8 @@ router.param('username', async (req, res, next, username) => {
 router.route('/:username').get(async (req, res) => {
   const { userDetails } = req
   try {
-    const { followers } = await userDetails.populate('followers').execPopulate()
+    await userDetails.populate('followers')
+    const { followers } = userDetails
     userDetails.password = undefined
     res.json({ success: true, followers, user: userDetails })
   } catch (error) {

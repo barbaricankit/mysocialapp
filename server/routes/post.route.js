@@ -35,7 +35,8 @@ router
     addNotification,
     async (req, res) => {
       const { notification, post, user } = req;
-      const newPost = await post.populate("user").execPopulate();
+      await post.populate("user");
+      const newPost = post;
       newPost.user.password = undefined;
       user.password = undefined;
       res.json({ success: true, notification, post: newPost, user });

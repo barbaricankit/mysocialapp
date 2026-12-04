@@ -34,7 +34,8 @@ router
     async (req, res) => {
       const { comment } = req;
 
-      const newComment = await comment.populate("user").execPopulate();
+      await comment.populate("user");
+      const newComment = comment;
       newComment.user.password = undefined;
       res.json({ success: true, comments: newComment });
     }

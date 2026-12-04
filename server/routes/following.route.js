@@ -13,7 +13,8 @@ router
   .get(async (req, res) => {
 
     const { userDetails } = req;
-    const { following } = await userDetails.populate("following").execPopulate();
+    await userDetails.populate("following");
+    const { following } = userDetails;
     userDetails.password=undefined;
 
     res.json({ success: true, following,user:userDetails });

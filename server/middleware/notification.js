@@ -4,7 +4,7 @@ const addFirstNotification = async (req, res, next) => {
   const { user, notification_type, notifiedUserIds, postId } = req;
   req.notifiedUsers = [];
  
-  for (let notifiedUserId of notifiedUserIds) {
+  for (let notifiedUserId of notifiedUserIds || []) {
     const notification_user = await Notifications.findOne({
       notifiedUserId,
     });
