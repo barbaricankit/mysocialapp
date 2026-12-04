@@ -4,8 +4,20 @@ const Users = require('../models/user.model')
 
 dotenv.config()
 const SECRET_KEY = process.env.SECRET_KEY
+
 const verifyToken = async (req, res, next) => {
-  const token = req.headers.authorization.split(' ')[1]
+  const authHeader = req.headers.authorization
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res
+      .status(401)
+      .json({ success: false, message: 'Authorization required' })
+  }
+
+  const token = authHeader.split(' ')[1]
+  if (!token) {
+    return res.status(401).json({ success: false, message: 'Invalid Token' })
+  }
+
   try {
     const { userId } = jwt.verify(token, SECRET_KEY)
     if (userId) {
