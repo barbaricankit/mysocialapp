@@ -1,4 +1,4 @@
-import { Home, BookMarks, Explore, Notifications, Profile, Logout } from './buttons/index';
+import { NavButtons } from './buttons/index';
 import Navigation from './Navigation';
 import NavDetails from './NavDetails';
 import FollowersAndFollowing from './FollowersAndFollowing';
@@ -26,12 +26,7 @@ import { FaTimes } from 'react-icons/fa';
 import { Avatar } from '@chakra-ui/avatar';
 
 export {
-	Home,
-	BookMarks,
-	Logout,
-	Explore,
-	Notifications,
-	Profile,
+	NavButtons,
 	NavDetails,
 	FollowersAndFollowing,
 	SearchFloatingButton,

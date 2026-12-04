@@ -1,17 +1,11 @@
+import { Box, Stack } from '@chakra-ui/react';
 import {
-	Box,
-	Home,
-	BookMarks,
-	Explore,
-	Notifications,
-	Profile,
-	Logout,
+	NavButtons,
 	useSelector,
 	useTheme,
 	FollowersAndFollowing,
 	RiChatSmileFill,
 	SearchFloatingButton,
-	Stack
 } from '.';
 
 const NavDetails = () => {
@@ -20,17 +14,13 @@ const NavDetails = () => {
 	return (
 		<Box pl={mobileView && 4}>
 			{(browserView || tabView) && (
-				<RiChatSmileFill color='rgb(29, 161, 242)' fontSize='xx-large' style={{ alignSelf: 'center' }} />
+				<Box mb={6}>
+					<RiChatSmileFill color='rgb(29, 161, 242)' fontSize='xx-large' style={{ alignSelf: 'center' }} />
+				</Box>
 			)}
-			<Stack p={2} pl={0}>
+			<Stack spacing={0}>
 				{mobileView && <FollowersAndFollowing user={user} />}
-
-				<Home />
-				<Explore />
-				<Notifications />
-				<BookMarks />
-				<Profile />
-				<Logout />
+				<NavButtons />
 			</Stack>
 			{(tabView || lgTabView) && <SearchFloatingButton className='search_btn_tab_view' />}
 		</Box>
