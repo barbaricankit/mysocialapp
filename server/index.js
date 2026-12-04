@@ -71,11 +71,22 @@ app.get('/api/health', (req, res) => {
   })
 })
 
+app.use((err, req, res, next) => {
+  console.error(err)
+  const status = err.status || err.statusCode || 500
+  const message =
+    status === 500 ? 'Internal server error' : err.message || 'Request failed'
+  res.status(status).json({ success: false, message })
+})
+
 const startServer = async () => {
   try {
     await MongooseConnection()
-  } catch {
-    process.exit(1)
+  } catch (error) {
+    console.error('Database connection failed at startup:', error.message)
+    if (!process.env.VERCEL) {
+      process.exit(1)
+    }
   }
 
   if (!process.env.VERCEL) {
