@@ -44,6 +44,13 @@ app.get('/', async (req, res) => {
   res.json({ success: true, message: 'Social Media Server' })
 })
 
+app.get('/api/health', (req, res) => {
+  res.status(200).json({
+    status: 'OK',
+    message: 'Backend is running on Vercel'
+  });
+});
+
 app.listen(PORT, async (req, res) => {
   console.log('Server started at PORT', PORT)
 })
