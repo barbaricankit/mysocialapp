@@ -3,23 +3,37 @@ const bcrypt = require("bcrypt");
 const saltRounds = 10;
 
 const newUser = async (req, res, next) => {
-  const { firstname, lastname, username, password, email } = req.body;
-  const salt = await bcrypt.genSalt(saltRounds);
-  const hash = await bcrypt.hash(password, salt);
-  const fullname = firstname + " " + lastname;
-  const newUser = new Users({
-    firstname,
-    lastname,
-    fullname,
-    username,
-    email,
-    password: hash,
-  });
+  try {
+    const { firstname, lastname, username, password, email } = req.body;
+    if (!firstname || !lastname || !username || !password || !email) {
+      return res
+        .status(400)
+        .json({ success: false, message: "All fields are required" });
+    }
+    const salt = await bcrypt.genSalt(saltRounds);
+    const hash = await bcrypt.hash(password, salt);
+    const fullname = firstname + " " + lastname;
+    const newUser = new Users({
+      firstname,
+      lastname,
+      fullname,
+      username,
+      email,
+      password: hash,
+    });
 
-  await newUser.save();
-  req.userId = newUser._id;
-  req.user = newUser;
-  next();
+    await newUser.save();
+    req.userId = newUser._id;
+    req.user = newUser;
+    next();
+  } catch (error) {
+    if (error.code === 11000) {
+      return res
+        .status(409)
+        .json({ success: false, message: "Username or email already exists" });
+    }
+    next(error);
+  }
 };
 
 const validateCredentials = async (req, res, next) => {
