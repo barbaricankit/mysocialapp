@@ -1,8 +1,8 @@
-@import "./features/feed/feed.css";
-@import "./features/auth/auth.css";
-@import "./features/view/view.css";
-@import "./features/auth/auth.css";
-@import './features/auth/input_fields/input.css';
+@import "./features/old/feed/feed.css";
+@import "./features/old/auth/auth.css";
+@import "./features/old/view/view.css";
+@import "./features/old/auth/auth.css";
+@import './features/old/auth/input_fields/input.css';
 .App {
   min-height: 100vh;
 }
