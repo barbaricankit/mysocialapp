@@ -8,7 +8,7 @@ import * as serviceWorker from './serviceWorker';
 import { ChakraProvider } from '@chakra-ui/react';
 import theme from './theme';
 import { BrowserRouter as Router } from 'react-router-dom';
-import { ThemeProvider } from './features/index';
+import { ThemeProvider } from './features/old/index';
 
 ReactDOM.render(
 	<React.StrictMode>

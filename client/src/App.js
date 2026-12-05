@@ -1,9 +1,9 @@
 import React from 'react';
 import './App.css';
-import { useTheme } from './features';
+import { useTheme } from './features/old';
 import { Box, useColorModeValue } from '@chakra-ui/react';
-import MobileView from './features/view/MobileView';
-import { BrowserMainPage } from './features/view';
+import MobileView from './features/old/view/MobileView';
+import { BrowserMainPage } from './features/old/view';
 
 function App() {
 	const { mobileView, browserView, tabView, lgTabView } = useTheme();
