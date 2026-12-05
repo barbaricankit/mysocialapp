@@ -8,7 +8,6 @@ import { makeStore } from './store'
 jest.mock('features/feed/Feed', () => ({ Feed: () => 'Feed page' }))
 jest.mock('features/old/user/SearchPage', () => ({ __esModule: true, default: () => 'Search page' }))
 jest.mock('features/old/user/DiscoverPeople', () => ({ __esModule: true, default: () => 'Discover page' }))
-jest.mock('features/old/tweet/AddNewTweet', () => ({ __esModule: true, default: () => 'Compose page' }))
 jest.mock('features/old/profile/Profile', () => ({ __esModule: true, default: () => 'Profile page' }))
 jest.mock('features/post/PostDetail', () => ({ PostDetail: () => 'Post page' }))
 jest.mock('features/old/notification/Notifications', () => ({ __esModule: true, default: () => 'Notifications page' }))
@@ -57,7 +56,7 @@ describe('App routes and auth guard', () => {
     ['/', 'Feed page'],
     ['/search', 'Search page'],
     ['/discoverpeople', 'Discover page'],
-    ['/compose/tweet', 'Compose page'],
+    ['/compose/tweet', 'Create a Post'], // the real page: it makes no request on open
     ['/ankit', 'Profile page'],
     ['/ankit/status/p1', 'Post page'],
     ['/u1/notifications', 'Notifications page'],

@@ -4,7 +4,7 @@ import { Link as RouterLink } from 'react-router-dom'
 import { UserAvatar } from 'components/UserAvatar/UserAvatar'
 import { MIN_TAP_TARGET } from 'theme/foundations'
 import type { Post } from 'types/post'
-import { AuthorLine } from './AuthorLine'
+import { AUTHOR_AVATAR_SIZE, AuthorLine } from './AuthorLine'
 import { LikeButton } from './LikeButton'
 import { ShareButton } from './ShareButton'
 
@@ -18,7 +18,7 @@ export const PostDetailContent = ({ post }: { post: Post }) => {
       <Flex gap={3} align="center">
         {/* Hidden from assistive tech: the name link next to it goes to the same place. */}
         <Link as={RouterLink} to={`/${username}`} aria-hidden tabIndex={-1} flexShrink={0}>
-          <UserAvatar name={post.user.fullname} />
+          <UserAvatar name={post.user.fullname} size="sm" boxSize={AUTHOR_AVATAR_SIZE} />
         </Link>
         <AuthorLine user={post.user} createdAt={post.createdAt} />
       </Flex>
@@ -31,9 +31,9 @@ export const PostDetailContent = ({ post }: { post: Post }) => {
           src={post.attachment.secure_url}
           alt={post.attachment.original_filename || 'Post image'}
           mt={3}
-          w="100%"
           maxH="600px"
-          objectFit="cover"
+          display="block" // natural proportions, left-aligned, never cropped or stretched
+          maxW="100%"
           borderRadius="card"
         />
       )}

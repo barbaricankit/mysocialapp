@@ -1,10 +1,10 @@
 import { Route, Routes } from 'react-router-dom'
+import { CreatePost } from 'features/compose/CreatePost'
 import { Feed } from 'features/feed/Feed'
 import { Login, SignIn, SignUp } from 'features/old/auth'
 import Notifications from 'features/old/notification/Notifications'
 import BookMarksPage from 'features/old/profile/BookMarksPage'
 import Profile from 'features/old/profile/Profile'
-import AddNewTweet from 'features/old/tweet/AddNewTweet'
 import DiscoverPeople from 'features/old/user/DiscoverPeople'
 import Followers from 'features/old/user/followers/Followers'
 import Following from 'features/old/user/following/Following'
@@ -34,7 +34,7 @@ export const AppRoutes = () => (
       <Route path="/" element={<Feed />} />
       <Route path="search" element={<SearchPage />} />
       <Route path="discoverpeople" element={<DiscoverPeople />} />
-      <Route path="compose/tweet" element={<AddNewTweet />} />
+      <Route path="compose/tweet" element={<CreatePost />} />
       <Route path=":username" element={<Profile />} />
       <Route path=":username/status/:id" element={<PostDetail />} />
       <Route path=":userId/notifications" element={<Notifications />} />

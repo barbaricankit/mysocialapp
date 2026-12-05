@@ -4,7 +4,7 @@ import { Link as RouterLink } from 'react-router-dom'
 import { UserAvatar } from 'components/UserAvatar/UserAvatar'
 import { MIN_TAP_TARGET } from 'theme/foundations'
 import type { Post } from 'types/post'
-import { AuthorLine } from './AuthorLine'
+import { AUTHOR_AVATAR_SIZE, AuthorLine } from './AuthorLine'
 import { LikeButton } from './LikeButton'
 import { PostMenu } from './PostMenu'
 import { ShareButton } from './ShareButton'
@@ -22,7 +22,7 @@ export const PostCard = ({ post }: { post: Post }) => {
     <Flex as="article" gap={3} px={4} pt={3} pb={1} borderBottom="1px solid" borderColor="border.subtle">
       {/* Hidden from assistive tech: the name link below goes to the same place. */}
       <Link as={RouterLink} to={profilePath} aria-hidden tabIndex={-1} flexShrink={0}>
-        <UserAvatar name={user.fullname} />
+        <UserAvatar name={user.fullname} size="sm" boxSize={AUTHOR_AVATAR_SIZE} />
       </Link>
 
       <Box flex={1} minW={0}>
@@ -41,9 +41,9 @@ export const PostCard = ({ post }: { post: Post }) => {
               alt={post.attachment.original_filename || 'Post image'}
               loading="lazy"
               mt={2}
-              w="100%"
               maxH="510px"
-              objectFit="cover"
+              display="block" // natural proportions, left-aligned, never cropped or stretched
+              maxW="100%"
               borderRadius="card"
             />
           )}

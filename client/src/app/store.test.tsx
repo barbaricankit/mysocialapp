@@ -5,9 +5,9 @@ import { useAppDispatch, useAppSelector } from './hooks'
 import { makeStore } from './store'
 
 describe('Redux store', () => {
-  test('exposes the same top-level keys as the old store', () => {
+  test('exposes the old store keys, with tweet replaced by compose', () => {
     expect(Object.keys(makeStore().getState()).sort()).toEqual(
-      ['auth', 'feed', 'followers', 'following', 'notification', 'post', 'profile', 'tweet', 'user'].sort(),
+      ['auth', 'compose', 'feed', 'followers', 'following', 'notification', 'post', 'profile', 'user'].sort(),
     )
   })
 
