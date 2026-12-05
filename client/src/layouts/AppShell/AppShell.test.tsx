@@ -69,6 +69,13 @@ describe('AppShell on mobile', () => {
 
     expect(screen.queryByRole('navigation', { name: 'Sidebar' })).not.toBeInTheDocument()
   })
+
+  test('a post detail page is full-screen: no bottom nav and no logo header', () => {
+    renderShell(MOBILE, '/virat/status/p1')
+
+    expect(screen.queryByRole('navigation', { name: 'Primary' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument()
+  })
 })
 
 describe('AppShell on desktop', () => {

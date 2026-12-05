@@ -11,11 +11,10 @@ export const ShareButton = ({ path }: { path: string }) => {
       aria-label="Share"
       icon={<FiShare />}
       onClick={sharePost}
-      variant="ghost"
+      variant="press"
       size="sm"
       minW={MIN_TAP_TARGET}
       h={MIN_TAP_TARGET}
-      color="text.secondary"
     />
   )
 }

@@ -23,7 +23,8 @@ export const SettingsMenu = () => {
         as={IconButton}
         aria-label="Settings"
         icon={<FiSettings />}
-        variant="ghost"
+        variant="plain"
+        color="text.primary"
         minW={MIN_TAP_TARGET}
         h={MIN_TAP_TARGET}
       />

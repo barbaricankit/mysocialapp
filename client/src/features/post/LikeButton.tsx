@@ -13,7 +13,7 @@ export const LikeButton = ({ post }: { post: Post }) => {
       aria-label="Like"
       aria-pressed={isLiked}
       onClick={toggleLike}
-      variant="ghost"
+      variant="press"
       size="sm"
       minW={MIN_TAP_TARGET}
       h={MIN_TAP_TARGET}

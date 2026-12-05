@@ -68,12 +68,11 @@ export const PostCard = ({ post }: { post: Post }) => {
             to={postPath}
             state={FROM_FEED}
             aria-label={commentLabel(post.comments)}
-            variant="ghost"
+            variant="plain"
             size="sm"
             minW={MIN_TAP_TARGET}
             h={MIN_TAP_TARGET}
             fontWeight="normal"
-            color="text.secondary"
             leftIcon={<FiMessageCircle />}
           >
             {post.comments || null}

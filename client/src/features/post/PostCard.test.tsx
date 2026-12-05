@@ -1,5 +1,4 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
-import { Route, Routes, useLocation } from 'react-router-dom'
 import { AppStore, makeStore, RootState } from 'app/store'
 import { useAppSelector } from 'app/hooks'
 import { http } from 'lib/http'
@@ -16,7 +15,6 @@ const auth = { headers: { Authorization: 'Bearer t0k3n' } }
 
 // Reads the post back from the store, as the feed does, so optimistic updates show up.
 const FeedPost = () => <PostCard post={useAppSelector((s) => s.feed.feeds[0])} />
-const PostDetailStub = () => <p>detail from {(useLocation().state as { page?: string } | null)?.page}</p>
 
 // The old auth and profile slices are untyped JS (TS infers `user: {}`, `posts: never[]`); read them typed here.
 const currentUser = (store: AppStore) => store.getState().auth.user as User
@@ -33,13 +31,7 @@ const renderCard = (p: Post = makePost(), { bookmarks = [] as string[] } = {}) =
     feed: { feeds: [p], status: 'success', error: '' },
     profile: { ...makeStore().getState().profile, posts: [profilePost] as never[], bookMarkStatus: 'success' },
   }
-  return renderWithProviders(
-    <Routes>
-      <Route path="/" element={<FeedPost />} />
-      <Route path=":username/status/:id" element={<PostDetailStub />} />
-    </Routes>,
-    { preloadedState: state },
-  )
+  return renderWithProviders(<FeedPost />, { preloadedState: state })
 }
 
 const likeButton = () => screen.getByRole('button', { name: 'Like' })
@@ -71,12 +63,10 @@ describe('PostCard', () => {
     expect(container.querySelector('img')).toBeNull()
   })
 
-  test("the text opens the post detail with the router state page 'feeds'", () => {
+  test('the text links to the post detail', () => {
     renderCard()
 
-    fireEvent.click(screen.getByText('What a match!'))
-
-    expect(screen.getByText('detail from feeds')).toBeInTheDocument()
+    expect(screen.getByText('What a match!').closest('a')).toHaveAttribute('href', '/virat/status/p1')
   })
 
   test('the comment link shows the count and opens the post detail', () => {

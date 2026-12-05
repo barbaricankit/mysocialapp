@@ -3,7 +3,7 @@
 Source mockups: `CricoTweet Cricket Social App UI Mockup.png`, `CricoTweet Cricket Social App Showcase.png`, `CricoTweet Cricket App UI Collage.png`.
 Background: plain white (`#FFFFFF` page, very light blue-grey cards/inputs) until Phase 9 (background image).
 
-> **Caveat:** the server source is **not in this repo** (`server/` only has `node_modules`). Everything marked *needs backend* below is based on the API calls the client makes today. Check each one against the real server before you start that phase.
+> **Server code:** it lives on the **`backend`** branch (`server/`, Express + Mongoose), not on `main`. Part B's backend phases work there. ⚠️ That branch has `server/.env` committed; see Phase B0.
 
 ---
 
@@ -26,10 +26,16 @@ Update this table at each step. **Done = PR merged into `main`.**
 | 9 | Background image | `feature/redesign-09-background` | ⬜ Not started | | |
 | 10 | Performance: dynamic imports | `feature/redesign-10-performance` | ⬜ Not started | | |
 | **Part B — New features (backend needed)** |||||
+| B0 | Backend: secrets cleanup (gate for all backend work) | `fix/backend-00-secrets` | ⬜ Not started | | |
+| B11 | Backend: social graph extensions | `feature/backend-11-social-graph` | ⬜ Not started | | |
 | 11 | Social graph extensions | `feature/redesign-11-social-graph` | ⬜ Not started | | |
+| B12 | Backend: rich composer | `feature/backend-12-rich-composer` | ⬜ Not started | | |
 | 12 | Rich composer | `feature/redesign-12-rich-composer` | ⬜ Not started | | |
+| B13 | Backend: hashtags and trending | `feature/backend-13-hashtags-trending` | ⬜ Not started | | |
 | 13 | Hashtags and Trending | `feature/redesign-13-hashtags-trending` | ⬜ Not started | | |
+| B14 | Backend: Messages | `feature/backend-14-messages` | ⬜ Not started | | |
 | 14 | Messages | `feature/redesign-14-messages` | ⬜ Not started | | |
+| B15 | Backend: Match Center | `feature/backend-15-match-center` | ⬜ Not started | | |
 | 15 | Match Center | `feature/redesign-15-match-center` | ⬜ Not started | | |
 | **Final** |||||
 | 16 | Auth screens to TypeScript | `feature/redesign-16-auth-typescript` | ⬜ Not started | | |
@@ -394,47 +400,93 @@ Branch: `feature/redesign-04-post-detail`
 - **Delete:** `features/old/posts/`.
 - **Exit:** opening a post, liking it and its comments, bookmarking and commenting behave as before.
 
-Mockup reference: Collage screens 8 (Comments) and 9 (Like). Page = screen 9's post on top, screen 8's comment list below it, one route (`/:username/status/:id`).
+Mockup reference: Collage screens 8 (Comments) and 9 (Like). The page is screen 9's post on top and screen 8's comment list below it, on one route (`/:username/status/:id`).
 
-#### Phase 4 open questions (*awaiting approval*)
-- **Q1 · Full-screen on mobile.** Screens 8 and 9 have no logo header and no bottom nav. The sticky comment input would otherwise sit on top of the bottom nav. **Proposal:** `MobileLayout` hides `MobileHeader` and `BottomNav` for paths in a `FULL_SCREEN_PATHS` list (`/:username/status/:id` now; Phase 5 adds `/compose/tweet`). The desktop sidebar stays.
-- **Q2 · Where the post comes from.** Old `PostPage` uses router state `page: 'feeds'` to pick the feed or the profile list, then falls back to `GET /posts/:id`. **Proposal:** look the id up in `feed.feeds`, then `profile.posts`, then fetch. No router state needed, so `PostCard`'s `FROM_FEED` state is dropped (T15.3 updated).
-- **Q3 · "You liked this post" chip** is shown for as long as the post is liked by you, not as a timed toast. It sits under the action row, with `role="status"` so screen readers hear it appear.
-- **Q4 · Comment rows: like only.** Screen 8 also shows a reply icon per comment. Nested replies need the backend: hidden until Phase 11 (Part A rule). No ⋯ on comments (edit/delete is Phase 11).
-- **Q5 · A failed comment keeps your text.** Old `Reply` clears the box and bumps the comment counts *before* the request, and never reports a failure. **Proposal:** clear the box and bump counts (feed, profile, this page) only on success. On failure, keep the text and show a toast.
-- **Q6 · Full date stays.** Old detail shows the full date and time ("Dec 3, 2026, 4:30 PM"). Screen 9 shows only "2h". **Proposal:** relative time in the author line (like the card), plus the full date under the text, using `toLocaleString`. No `moment`.
-- **Q7 · Header ⋯ holds the bookmark menu.** Screen 9's header has a ⋯. It reuses `PostMenu` (Bookmark / Remove bookmark), so the post body shows no second ⋯.
-- **Q8 · Old code still pointing at `old/posts`.** `old/utils/buttons` imports `userLikedComment` from the old post slice. After this phase nothing passes `isComment`, so that path is dead, but the import must still resolve. **Proposal:** repoint it to the new `features/post/postSlice.ts` (same payload shape). The folder goes in Phase 6.
+Also in this phase (requested 2026-12-05): **no stuck focus or press state after a click or tap.** Done in the theme, so it applies everywhere:
+- A global `*:focus:not(:focus-visible)` rule removes the focus ring after a mouse click or tap. Keyboard users still get it (accessibility).
+- Button variant `plain` (⋯, back, bell, ⚙, comment link): no grey on press, and the hover tint only on devices that really hover (on touch screens `:hover` sticks after a tap).
+- Button variant `press` (like, share, send): the same, plus a small scale-down while pressed. It is used only for instant in-place actions. Not for menu buttons, because they keep `[data-active]` while their menu is open, so the effect would stay stuck. Not for links that navigate away.
+- Menu items (Bookmark / Remove bookmark, Dark mode, Log out): no background on hover, focus or press, and no scale. Keyboard focus shows an inset ring instead.
+- Menus: the list has no padding. Each item has equal padding on all sides, and items are split by a divider.
+- The browser's own blue tap flash (`-webkit-tap-highlight-color`) is turned off globally.
 
-#### Phase 4 test scenarios (*awaiting approval*)
-HTTP mocked with `jest.mock('lib/http')`, as in Phase 3.
+#### Phase 4 decisions
+- **Q1 · Full-screen on mobile.** ✅ *Approved.* On mobile, `MobileLayout` hides the logo header and the bottom nav for paths in a `FULL_SCREEN_PATHS` list (`/:username/status/:id` now, `/compose/tweet` in Phase 5). The desktop sidebar stays.
+- **Q2 · How the page finds the post.** ✅ *Decided (Claude's call, delegated 2026-12-05).* Today the feed card passes a hidden router flag `page: 'feeds'`, and the old page uses it to decide whether to look in the feed list or the profile list. Opening a post from the profile page, a notification, or a pasted link sends no flag, so it looks in the wrong list or refetches. **Proposal:** drop the flag. Look in the feed list, then the profile list, then the loaded post; if the post is not found, call `GET /posts/:id`.
+- **Q3 · "You liked this post" chip.** ✅ *Decided:* it appears when you tap Like on this page and hides after **3 s**. Unliking hides it at once. It is not shown when you open a post you liked earlier.
+- **Q4 · Comment replies.** ✅ *Decided:* the reply icon is hidden in Part A, and replies are built in Phase 11 (backend phase B11 + UI). The server's comment model already has a parent `comment` field, but no route serves replies.
+- **Q5 · Comment is posted only after the server confirms.** ✅ *Approved.* While the request runs, Send is disabled. On success: the comment is shown, the box clears, and the counts go up (feed, profile, this page). On failure: the text stays and a toast is shown.
+- **Q6 · Time format.** ✅ *Decided:* use the same `formatPostTime` as the card, and no separate full-date line. Under a day: "just now", "5min", "3h". Same year: "Dec 3". Earlier year: "Dec 3, 2025". No "Yesterday" or "2d": a date is fine for anything a day or older.
+- **Q7 · Where Bookmark lives on this page.** ✅ *Approved.* Screen 9's top bar is `‹ back` on the left and `⋯` on the right. **Proposal:** that top-bar ⋯ opens the same menu as the ⋯ on a feed card (Bookmark / Remove bookmark). The post body below gets no second ⋯.
+- **Q8 · One old file still imports from `old/posts/`.** ✅ *Decided (Claude's call, delegated 2026-12-05).* The old feed-card buttons (`old/utils/buttons/Like.js`, still used by the old profile page until Phase 6) import `userLikedComment` from `old/posts/postSlice.js`. Deleting `old/posts/` would break the build. **Proposal:** point that import at the new `features/post/postSlice.ts`, which exports an action of the same name and shape. It is a one-line change in old code. The old file is deleted in Phase 6.
 
-**T16 · Post slice (`features/post/postSlice.ts`, store key `post`)**
-1. `fetchPost` calls `GET /posts/<id>` with the auth header. Pending → `loading`. `success: true` → `success`, `post` set. `success: false` → `error`. Rejected → `error`, message from `toApiError`.
-2. `fetchComments` calls `GET /comment/<postId>`. Fulfilled → `comments` replaced. Rejected → comments status `error`.
-3. `addComment` calls `POST /comment/<postId>` with `{ description }`. Fulfilled → the new comment is prepended, and the loaded `post`'s count goes up by 1 if it is that post. Rejected → comments unchanged.
-4. `toggleCommentLike` adds the user id to that comment's `likes`; a second call removes it. `togglePostLike` does the same for the loaded `post`.
+#### Phase 4 test scenarios (*approved 2026-12-05*)
+Every scenario renders the real component with `renderWithProviders` and checks what a user sees, by role and text. HTTP is mocked with `jest.mock('lib/http')`. The logged-in user is Ankit (`u1`); the post `p1` is by Virat.
+
+**T16 · Post slice (`features/post/postSlice.ts`, store key `post`)**: reducer and thunk tests, no rendering.
+| # | Given | When | Then |
+|---|---|---|---|
+| 1 | empty slice | `fetchPost('p1')` resolves `{ success: true, post }` | `GET /posts/p1` was called with the auth header. Status goes `loading` → `success`, and `post` is set |
+| 2 | empty slice | the server answers `{ success: false }` / the request throws | status `error`, and `error` holds the message (from `toApiError` when it throws) |
+| 3 | empty slice | `fetchComments('p1')` resolves | `GET /comment/p1` was called, and `comments` is replaced, in server order |
+| 4 | `fetchComments` rejects | — | `commentsStatus` is `error` |
+| 5 | post `p1` loaded with 2 comments | `addComment({ postId: 'p1', description: 'Nice' })` resolves | `POST /comment/p1` with `{ description: 'Nice' }`. The new comment is first, and `post.comments` is 3 |
+| 6 | the same | `addComment` rejects | comments and count unchanged |
+| 7 | a comment with no likes | `toggleCommentLike({ commentId, userId: 'u1' })` twice | `likes` is `['u1']`, then `[]` |
+| 8 | post `p1` loaded | `togglePostLike` twice | the same as #7, on `post.likes` |
 
 **T17 · `ScreenHeader` (`components/ScreenHeader`)**
-1. Shows the title as a heading and a "Back" button. Clicking Back returns to the previous page.
-2. Renders the `action` passed to it.
+| # | Given | When | Then |
+|---|---|---|---|
+| 1 | rendered with `title="Comments"` | — | a heading "Comments" and a button "Back" are visible |
+| 2 | the router history is `/` → `/virat/status/p1` | click "Back" | the `/` page is shown |
+| 3 | opened directly (no history) | click "Back" | it lands on `/`, not off the app |
+| 4 | an `action` element is passed | — | it is rendered on the right (found by its label) |
 
 **T18 · Post detail page (`/:username/status/:id`)**
-1. A post already in `feed.feeds` (or `profile.posts`) shows at once, with no `GET /posts` request.
-2. A post not in the store is fetched: a loading indicator, then the post. On error, the message and "Try again", which fetches again.
-3. Shows the author's name and @handle (linking to `/<username>`), the text (not a link), the image with alt text, and a `<time>` with the full date.
-4. The header shows "Comments", Back, and a "More options" menu with "Bookmark".
-5. Liking from this page flips `aria-pressed` and the count (shared `usePostLike`). "You liked this post" shows while liked and goes away when unliked.
-6. Comments are fetched on open and render one `article` each, in server order, with name, @handle, time, text and like count. No comments → "No comments yet". Error → message and "Try again".
-7. A comment's Like button: `aria-pressed`, the count flips at once, `POST /liked/comment/<id>`. On failure it is undone and a toast says "Couldn't like this comment".
-8. "Add a comment" + "Send": Send is disabled while the text is empty or only spaces. Send (or Enter) calls `POST /comment/<id>` with the trimmed text. On success the comment appears first, the box clears, and the post's count goes up in the feed. On failure the text stays and a toast says "Couldn't post your comment".
+| # | Given | When | Then |
+|---|---|---|---|
+| 1 | `p1` is in `feed.feeds` | open `/virat/status/p1` | the post text is visible at once, and **no** `GET /posts` call |
+| 2 | `p1` is only in `profile.posts` | open it | the same: shown, with no fetch |
+| 3 | `p1` is in no list | open it | a "Loading" status is shown, then the post |
+| 4 | `GET /posts/p1` fails | open it | the error message and "Try again". Clicking it calls `GET /posts/p1` again |
+| 5 | post loaded | — | name "Virat Kohli" and "@virat" link to `/virat`. The text is plain (not a link). `<time>` shows "2h". There is an image with alt text when the post has an attachment |
+| 6 | post loaded | — | the header shows the "Comments" heading, "Back" and "More options". Opening "More options" shows "Bookmark" |
+| 7 | post not liked | click "Like" | `aria-pressed` turns true, the count goes 0 → 1, `POST /liked/post/p1`, and "You liked this post" appears |
+| 8 | after #7 | 3 s pass (fake timers) | the chip is gone, and the post stays liked |
+| 9 | after #7 | click "Like" again within 3 s | the chip is gone at once, and the count is 0 |
+| 10 | post already liked when opened | — | no chip |
+
+**T19 · Comment list (on the detail page)**
+| # | Given | When | Then |
+|---|---|---|---|
+| 1 | `GET /comment/p1` returns 2 comments | open the page | 2 `article`s in the "Comments" region, in server order |
+| 2 | it returns `[]` | open the page | "No comments yet" |
+| 3 | it fails | open the page | the error message and "Try again", which refetches |
+
+**T20 · `CommentRow`**
+| # | Given | When | Then |
+|---|---|---|---|
+| 1 | a comment by Rohit, 1h old, 12 likes | rendered | "Rohit Sharma" links to `/rohit`, and "@rohit", "1h", the text and a "Like" button with "12" are visible. There is no reply button (Q4). The button is named "Like comment", so on the page it is never confused with the post's "Like" |
+| 2 | Ankit has not liked it | click "Like comment" | `aria-pressed` true and the count 13 at once. `POST /liked/comment/<id>` is called |
+| 3 | that request fails | click "Like comment" | it goes back to unpressed and 12, and a toast says "Couldn't like this comment" |
+
+**T21 · `CommentInput` (sticky bottom)**
+| # | Given | When | Then |
+|---|---|---|---|
+| 1 | empty box | — | the textbox "Add a comment" is shown, and "Send" is disabled |
+| 2 | only spaces typed | — | "Send" is still disabled |
+| 3 | "  Great knock  " typed | click "Send" | `POST /comment/p1` with `{ description: 'Great knock' }`. While waiting, "Send" is disabled and the text stays |
+| 4 | after #3 succeeds | — | the box is empty, the new comment is the first `article`, and the feed post's count went up by 1 |
+| 5 | after #3 fails | — | the text "  Great knock  " is still in the box, the comment count is unchanged, and a toast says "Couldn't post your comment" |
+| 6 | text typed | press Enter | the same as clicking "Send". Shift+Enter adds a new line |
 
 **T9 · Mobile shell, added:**
-6. On `/<username>/status/<id>` there is no bottom nav and no logo header.
+| 6 | 375px, logged in | open `/virat/status/p1` | no "Home" bottom-nav link and no logo header. On `/`, both are shown |
 
-**Updated:** `App.test.tsx` mocks the new page instead of `old/posts/PostPage`. T15.3 checks the link only, without router state (Q2).
+**Updated existing tests:** `App.test.tsx` mocks the new page instead of `old/posts/PostPage`. T15.3 checks the post link only, without router state (Q2).
 
-**Not covered by tests, checked manually:** sticky input above the keyboard on mobile, 44px tap targets, chip and comment row spacing, light and dark mode, Back from a deep link (no history) going to `/`.
+**Not covered by tests, checked manually** (jsdom does not apply CSS states or real layout): no focus ring or grey after a click or tap, the scale on like/share/send only, the sticky input above the mobile keyboard, 44px tap targets, and light and dark mode.
 
 ### Phase 5 — Create post
 Branch: `feature/redesign-05-create-post`
@@ -500,11 +552,35 @@ Branch: `feature/redesign-10-performance`
 
 ## Part B — New features (backend needed)
 
-Before each phase: agree an API contract with the server owner and confirm the server work is scheduled.
+Every Part B feature is split into two phases (decided 2026-12-05):
+1. **Backend phase `B<N>`** on the server (`backend` branch). It writes the API contract (routes, request and response shapes, errors) into this doc, builds the endpoints with tests, and is merged first.
+2. **UI phase `<N>`** on `main`. It builds against that merged contract and starts only after `B<N>` is ✅ Done.
+
+Every UI element hidden in Part A because it needs the server is listed in one of these phases.
+
+### Phase B0 — Backend secrets cleanup (gate, *needs approval before anything runs*)
+Branch: `fix/backend-00-secrets` (from `backend`)
+- `server/.env` is committed and pushed on `backend`, and `.gitignore` does not list it. Treat every value in it as leaked.
+- **First (owner, not code):** rotate every secret in it: DB credentials, JWT secret, any API keys. Rotating the JWT secret logs every user out.
+- Then remove the file from tracking, add `.env` to `.gitignore`, and add a `.env.example` with key names only.
+- Rewriting history (`git filter-repo`) to purge it is destructive and rewrites the shared branch. It needs explicit approval and coordination. Rotation is what actually fixes the leak; a purge alone does not.
+
+### Phase B11 — Backend: social graph extensions
+Branch: `feature/backend-11-social-graph` (from `backend`)
+- Endpoints for everything in Phase 11 below, including:
+  - comment replies (`GET`/`POST` replies for a comment; the model already has a parent `comment` field)
+  - comment and post edit, delete and report (owner-only checks)
+  - notification read state (unread count, mark as read), deferred from Phase 2 Q2.
+
+### Phase B12–B15 — Backend for each feature phase
+Each one builds the server side listed in its UI phase below, from `backend`, before that UI phase starts.
 
 ### Phase 11 — Social graph extensions
 Branch: `feature/redesign-11-social-graph`
 - Retweet / repost action, and the retweet count on the post card.
+- **Comment replies** (Phase 4 Q4): the reply icon on comment rows and threaded replies.
+- Comment ⋯ menu: edit and delete your own comment.
+- **Notifications unread** dot on the 🔔 and count badge in the sidebar (Phase 2 Q2).
 - Post ⋯ menu: edit, delete and report post (Phase 3 ships Bookmark only).
 - Profile **Replies** and **Likes** tabs (completes D2).
 - Feed **Following** tab.

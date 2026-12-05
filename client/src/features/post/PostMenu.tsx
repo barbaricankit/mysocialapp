@@ -14,11 +14,10 @@ export const PostMenu = ({ post }: { post: Post }) => {
         as={IconButton}
         aria-label="More options"
         icon={<FiMoreHorizontal />}
-        variant="ghost"
+        variant="plain"
         size="sm"
         minW={MIN_TAP_TARGET}
         h={MIN_TAP_TARGET}
-        color="text.secondary"
       />
       <MenuList>
         <MenuItem icon={<FiBookmark />} onClick={toggleBookmark}>
