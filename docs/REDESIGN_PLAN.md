@@ -19,8 +19,8 @@ Update this table at each step. **Done = PR merged into `main`.**
 | 2 | App shell and navigation | `feature/redesign-02-app-shell` | ✅ Done | #5 | 2026-12-05 |
 | 3 | Feed and post card | `feature/redesign-03-feed` | ✅ Done | #6 | 2026-12-05 |
 | 4 | Post detail and comments | `feature/redesign-04-post-detail` | ✅ Done | #7 | 2026-12-05 |
-| 5 | Create post | `feature/redesign-05-create-post` | 🟦 In progress | | |
-| 6 | Profile and Edit Profile | `feature/redesign-06-profile` | ⬜ Not started | | |
+| 5 | Create post | `feature/redesign-05-create-post` | ✅ Done | #8 | 2026-12-05 |
+| 6 | Profile and Edit Profile | `feature/redesign-06-profile` | 🟦 In progress | | |
 | 7 | Notifications | `feature/redesign-07-notifications` | ⬜ Not started | | |
 | 8 | Find Friends and Search | `feature/redesign-08-search-friends` | ⬜ Not started | | |
 | 9 | Background image | `feature/redesign-09-background` | ⬜ Not started | | |
@@ -590,6 +590,140 @@ Branch: `feature/redesign-06-profile`
   - Delete `EditProfileModal`.
 - **Delete:** `features/old/profile/`.
 - **Exit:** profile viewing, follow and edit work. No modal remains.
+
+Mockup reference: UI Mockup, bottom row: the profile (middle) and "Update Profile" (right).
+
+#### Phase 6 open questions (*awaiting approval*)
+What the server does today was read on `backend` (`routes/profile.route.js`, `bookmarks.route.js`, `follow.route.js`, `middleware/user.js`, `models/user.model.js`).
+
+- **Q1 · No "Joined" date.** The user schema has no `timestamps`, so no user has a `createdAt`. Under the Part A rule it stays hidden. **Proposal:** add `timestamps: true` to the user model in **B11**. Existing users will still have no date, so the UI shows "Joined" only when the field is present.
+- **Q2 · The profile needs only one request.** `GET /profile/posts/:username` already returns `{ posts, user }` (newest first). **Proposal:** the page calls only that endpoint. `GET /profile/:username` is no longer used.
+- **Q3 · An unknown username never gets an answer.** Both profile routes read `userDetails.password` / `userDetails._id` on `null`. That throws inside an async handler, which Express 4 doesn't catch, so the request hangs until the host times out. (The server's error middleware also has the wrong signature, so it never runs.) **Proposal:** the client shows the shared `ErrorMessage` with "Try again" when the request fails. It can't tell "no such user" apart from other errors until **B11** returns a 404, and then it shows "This account doesn't exist".
+- **Q4 · Tabs are paths, not a redirect.** The plan says `/:username/bookmarks` redirects to the profile with the Bookmarks tab selected. **Proposal:** make each tab its own route instead. `/:username` is Posts and `/:username/bookmarks` is Bookmarks. Clicking a tab navigates, Back moves between tabs, and a link opens straight on its tab. It also keeps the desktop sidebar's "Bookmarks" item highlighted (a redirect would highlight "Profile" instead), and Phase 11 adds `/replies` and `/likes` the same way. `/bob/bookmarks` (someone else's) redirects to `/bob` with `replace`.
+- **Q5 · Edit Profile fields.**
+  - **First name and Last name are two fields.** The server stores them separately and builds `fullname` itself. The mockup's single "Name" field would mean guessing where to split names like "Mary Ann Smith".
+  - **Bio** has a `n/160` counter, counted in code points the same way as the composer (Phase 5 Q8).
+  - **Email is not editable**, although the old modal allowed it. The server checks neither the format nor uniqueness, and lets you change it without re-entering your password, which is the usual account-takeover route.
+  - `POST /user/details` overwrites all four fields, so the current email is sent back unchanged.
+  - Client rules (a UX guard only): each name is trimmed and 1–50 characters, and the bio is at most 160. The server enforces none of this, and **B11** adds it (400 with a `message`).
+- **Q6 · Saving is not optimistic** (the same rule as comments and posts):
+  - **Save Changes** is disabled while nothing has changed, while a field is invalid, and while a save is in flight.
+  - **On success:**
+    - `auth.user` is replaced with the server's user, through a new one-line `userUpdated` reducer in the old `authSlice`.
+    - Your posts in the feed and on your profile show the new name.
+    - The page goes to `/<username>` with `replace`.
+  - **On failure:** the fields keep their values, and a toast says "Couldn't save your profile".
+  - **Back** discards unsaved edits without asking.
+  - The old `updateProfile` thunk in `authSlice` loses its only user and is deleted.
+  - Comment rows keep showing the old name until reloaded; accepted.
+- **Q7 · Follow button.**
+  - **Where it lives:** a new `features/profile/FollowButton.tsx`. It moves to `components/` in Phase 7, when notifications need it. The old screens under `old/user/` keep the old button until Phase 8.
+  - **Optimistic update:** it toggles `auth.user.following` (the existing `updateUserFollowing`) and the viewed profile's follower count.
+  - **On failure:** both changes are undone, and a toast says "Couldn't follow @bob" (or "Couldn't unfollow @bob").
+  - **Labels:** "Follow", or "Following" with `aria-pressed`.
+  - **No success toast:** the old "You followed @bob" toast is dropped, because the button already shows the change (the same reasoning as Phase 4 Q3).
+- **Q8 · ⚙ moves onto your own profile only.** As decided in Phase 2 Q4, `SettingsMenu` moves to `features/profile/` and is removed from the mobile header and from the desktop sidebar's account block. Dark mode and Log out are then reached only from your profile, as in the mockup. The existing shell tests for the menu move with it.
+- **Q9 · Layout.**
+  - **Banner:** a gradient placeholder.
+  - **Avatar:** overlaps the banner, with no camera icon (uploading an avatar is Phase 11).
+  - **Beside the avatar:** the Edit Profile (or Follow) pill and ⚙.
+  - **Below:** the name, @handle and bio, then "N Following · N Followers". The mockup shows no posts count.
+  - **Counts link to the old follower screens:** `/@<username>/following` and `/followers`. Those screens expect the `@` until Phase 8.
+  - **Mobile shell kept:** the profile page keeps the header and the bottom nav. The mockup shows no app header there, but removing it would also remove the 🔔.
+  - **Edit Profile page:**
+    - Full-screen: `/settings/profile` joins `FULL_SCREEN_PATHS`.
+    - `ScreenHeader` titled "Edit Profile", to match the button that opens it.
+    - Save Changes sits at the bottom of the form at both widths, as in the mockup.
+- **Q10 · Store.** A new `features/profile/profileSlice.ts` replaces the old one under the `profile` key. Nothing old reads `profile` after this phase.
+  - **Holds:** the open profile (`user`, `posts`, status) and the bookmarks list (posts, status). Both are fetched each time the page or tab opens, so neither is ever stale.
+  - **Kept in step by other features:** likes and the comment count, and the author's name after an edit. `usePostLike`, `usePostBookmark` and `useAddComment` are pointed at the new slice.
+  - **Cleared on log out**, like `compose`, so the next user never sees the previous user's bookmarks.
+  - **Unbookmarking on the Bookmarks tab:** the post leaves the list at once, because the list is filtered by `auth.user.bookmarks`. It comes back if the request fails.
+- **Q11 · ⚠️ Server data leaks found while reading the routes (not fixed in this phase, no backend changes allowed).**
+  - `GET /bookmarks` populates each post's `user` without removing `password`. **Every bookmarked post's author's bcrypt hash is sent to the client.**
+  - `GET /profile/posts/:username` returns any user's `email` and their `bookmarks` list to any logged-in user.
+  - **Proposal:** add both to **B0**, because they are live leaks rather than features. Fix with `.select('-password -email -bookmarks')` on populates and profile reads, and return the full user only to its owner.
+  - **The client can't hide them:** the data is already in the network response. The new types read only the fields they need.
+- **Deletes (as in the migration map):**
+  - `features/old/profile/`.
+  - `old/utils/post/`, `old/utils/buttons/` and `old/utils/servercalls/`. The `old/utils/index.js` barrel is trimmed, because `old/index.js` still takes `UserAvatar` from it until Phase 8.
+  - The old `updateProfile` thunk.
+  - `layouts/AppShell/SettingsMenu.tsx`, which moves (Q8).
+
+#### Phase 6 test scenarios (*awaiting approval*)
+- **Under test:** `features/profile/Profile.tsx` at `/:username` and `/:username/bookmarks`, and `features/profile/EditProfile.tsx` at `/settings/profile`.
+- **Mocks:** our server is mocked with `jest.spyOn(http, 'get' | 'post')`. Nothing of ours is mocked.
+- **Users:** the logged-in user is Ankit (`u1`, first name "Ankit", last name "Singhania", bio "Cricket fan", following 3). The other user is Bob (`u2`, 5 followers).
+
+**T26 · Profile (`/:username`)**
+| # | Given | When | Then |
+|---|---|---|---|
+| 1 | `/ankit`, two posts | opened | One `GET /profile/posts/ankit`. Heading "Ankit Singhania", "@ankit", "Cricket fan", and "3 Following" / "N Followers" as links to `/@ankit/following` and `/@ankit/followers`. An "Edit Profile" link to `/settings/profile`, a "Settings" button, and tabs "Posts" (selected) and "Bookmarks". Both posts are shown as cards. No "Joined" text |
+| 2 | `/bob` | opened | A "Follow" button. No "Edit Profile", no "Settings" and no "Bookmarks" tab |
+| 3 | a user with no bio and no posts | opened | No bio paragraph, and "No posts yet" |
+| 4 | the request is pending | — | A loading status |
+| 5 | the request fails | click "Try again" | An error with "Try again", which requests again |
+| 6 | `/ankit` is open | go to `/bob` | Bob's profile and posts, never Ankit's |
+| 7 | a post on the profile | click its like | The heart count goes up (the like reaches the profile slice) |
+
+**T27 · Bookmarks tab**
+| # | Given | When | Then |
+|---|---|---|---|
+| 1 | `/ankit` | click "Bookmarks" | The URL is `/ankit/bookmarks`, the tab is selected, there is one `GET /bookmarks`, and the bookmarked posts are shown |
+| 2 | 1280px | open `/ankit/bookmarks` directly | The Bookmarks tab is selected, and the sidebar's "Bookmarks" link is the current page |
+| 3 | no bookmarks | open the tab | "No bookmarks yet" |
+| 4 | a bookmarked post in the list | "Remove bookmark" from its ⋯ menu | It leaves the list. If the request fails, it is back, with the existing toast |
+| 5 | — | open `/bob/bookmarks` | It lands on `/bob`, with Posts selected and no Bookmarks tab |
+| 6 | the request fails | open the tab | An error with "Try again" |
+
+**T28 · Follow (`/bob`)**
+| # | Given | When | Then |
+|---|---|---|---|
+| 1 | not following Bob, 5 followers | click "Follow" | "Following" (`aria-pressed="true"`), "6 Followers", and `POST /follow` with `{ followId: 'u2' }` |
+| 2 | following Bob | click "Following" | "Follow", and the count goes down by one |
+| 3 | the request fails | click "Follow" | The button and count go back, and a toast says "Couldn't follow @bob" |
+
+**T29 · ⚙ menu (moved from AppShell tests)**
+| # | Given | When | Then |
+|---|---|---|---|
+| 1 | `/ankit` | open "Settings" | "Dark mode" and "Log out" items |
+| 2 | — | "Dark mode" | The app is dark, and the item reads "Light mode" |
+| 3 | — | "Log out" | The token is cleared, it lands on `/login`, and the `profile` slice is empty |
+
+**T30 · Edit Profile (`/settings/profile`)**
+| # | Given | When | Then |
+|---|---|---|---|
+| 1 | — | opened | Heading "Edit Profile", "Back", "First name" "Ankit", "Last name" "Singhania", "Bio" "Cricket fan", "11/160", and a disabled "Save Changes". No email field and no dialog |
+| 2 | — | change the bio | The counter updates, and "Save Changes" is enabled |
+| 3 | — | a 161-character bio | "161/160", the bio has `aria-invalid`, and Save is disabled |
+| 4 | — | clear "First name" (or type only spaces) | It has `aria-invalid`, and Save is disabled |
+| 5 | names and bio edited, with surrounding spaces | click "Save Changes" | `POST /user/details` with `{ user: { firstname, lastname, email: <unchanged>, bio } }`, trimmed. Save is disabled while it is waiting |
+| 6 | #5 succeeds | — | It lands on `/ankit`. `auth.user` has the new names, and Ankit's posts in `feed.feeds` show the new full name |
+| 7 | #5 fails | — | Still on the page with the values kept, and a toast says "Couldn't save your profile" |
+| 8 | something edited | click "Back" | Nothing is sent |
+| 9 | `/ankit` | click "Edit Profile" | It lands on `/settings/profile` |
+
+**T31 · `profileSlice`**
+| # | Then |
+|---|---|
+| 1 | `fetchProfile` pending → loading. Fulfilled → `user` and `posts` are set. Rejected, or `success: false` → error |
+| 2 | `fetchBookmarks`: the same three states |
+| 3 | `togglePostLike` and the comment-count increment change the post in `posts` and in `bookmarks`, and ignore unknown ids |
+| 4 | The follower toggle adds or removes the follower on `user` only when it is the profile being viewed |
+| 5 | `userUpdated` renames the author on that user's posts |
+| 6 | `userClickedLogOut` → the initial state |
+
+**T9 · Mobile shell, added:**
+| 8 | 375px | open `/settings/profile` | No bottom nav and no logo header |
+| 9 | 375px | open `/ankit` | The bottom nav is shown, and the header has no "Settings" button |
+
+**T10 · Desktop shell, added:**
+| 5 | 1280px | any page | The sidebar has no "Settings" button |
+
+**Updated existing tests:**
+- T3.1 now covers the new `profile` slice.
+- The three AppShell ⚙ tests move to T29.
+- `App.test.tsx` renders the real profile page.
 
 ### Phase 7 — Notifications
 Branch: `feature/redesign-07-notifications`
