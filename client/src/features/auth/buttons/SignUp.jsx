@@ -1,14 +1,15 @@
 import { fetchSignUpCall, useSelector, useDispatch, Button } from '.';
-import { isValidEmail, passwordsMismatch } from '../validation';
+import { isValidEmail, passwordsMismatch, usernameError } from '../validation';
 
 const SignUpButton = () => {
 	const { firstname, lastname, username, password, email, reEnterPassword } = useSelector((state) => state.auth);
 	const dispatch = useDispatch();
 
-	// field-level errors (email format, password mismatch) are shown by the inputs themselves
+	// at least one of username/email is required; field-level errors (email format, password mismatch) are shown by the inputs themselves
 	const canSubmit =
-		firstname && lastname && username && password && reEnterPassword &&
-		isValidEmail(email) && !passwordsMismatch(password, reEnterPassword);
+		firstname && lastname && password && reEnterPassword &&
+		(username.trim() || email) && !usernameError(username) && (!email || isValidEmail(email)) &&
+		!passwordsMismatch(password, reEnterPassword);
 
 	return (
 		<Button

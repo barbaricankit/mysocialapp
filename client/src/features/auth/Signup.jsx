@@ -13,14 +13,14 @@ import { SimpleGrid } from '@chakra-ui/react'
 import AuthLayout from './AuthLayout'
 
 const SignUp = () => (
-  <AuthLayout compact title="Create Account" subtitle="Join the CricoTweet community">
+  <AuthLayout compact title="Create Account" subtitle="Username or email required — add one or both">
     <SimpleGrid columns={2} spacing={4}>
       <FirstName />
       <LastName />
     </SimpleGrid>
     <Email />
     <UserName />
-    <Password />
+    <Password autoComplete="new-password" />
     <ReEnterPassword />
     <SignUpButton />
     <Text color="gray.500" fontSize="14px">

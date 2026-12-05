@@ -20,9 +20,10 @@ export const fetchSignUpCall = createAsyncThunk(
     const response = await axios.post(`${URL}/user/signup`, {
       firstname,
       lastname,
-      username,
+      // omit blanks so the server never stores "" (would collide on a unique index)
+      username: username.trim() || undefined,
       password,
-      email,
+      email: email || undefined,
     })
     return response.data
   },
