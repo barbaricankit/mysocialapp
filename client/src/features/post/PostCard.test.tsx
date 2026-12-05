@@ -16,11 +16,11 @@ const auth = { headers: { Authorization: 'Bearer t0k3n' } }
 // Reads the post back from the store, as the feed does, so optimistic updates show up.
 const FeedPost = () => <PostCard post={useAppSelector((s) => s.feed.feeds[0])} />
 
-// The old auth and profile slices are untyped JS (TS infers `user: {}`, `posts: never[]`); read them typed here.
+// The old auth slice is untyped JS (TS infers `user: {}`); read it typed here.
 const currentUser = (store: AppStore) => store.getState().auth.user as User
-const profilePosts = (store: AppStore) => store.getState().profile.posts as Post[]
+const profilePosts = (store: AppStore) => store.getState().profile.posts
 
-// The post is in both the feed and the (old) profile slice, like a post of the user's own on their profile.
+// The post is in both the feed and the profile slice, like a post shown on a profile.
 const renderCard = (p: Post = makePost(), { bookmarks = [] as string[] } = {}) => {
   const base = loggedInState()
   const auth = base.auth as RootState['auth']
@@ -29,7 +29,7 @@ const renderCard = (p: Post = makePost(), { bookmarks = [] as string[] } = {}) =
     ...base,
     auth: { ...auth, user: { ...(auth.user as User), bookmarks: [...bookmarks] } } as RootState['auth'],
     feed: { feeds: [p], status: 'success', error: '' },
-    profile: { ...makeStore().getState().profile, posts: [profilePost] as never[], bookMarkStatus: 'success' },
+    profile: { ...makeStore().getState().profile, posts: [profilePost] },
   }
   return renderWithProviders(<FeedPost />, { preloadedState: state })
 }
@@ -101,7 +101,7 @@ describe('PostCard', () => {
     expect(profilePosts(store)[0].likes).toEqual([])
   })
 
-  test('bookmarking from the "More options" menu calls the API and refreshes the bookmarks list', async () => {
+  test('bookmarking from the "More options" menu calls the API and updates your bookmarks', async () => {
     post.mockResolvedValue({ data: { success: true } })
     const { store } = renderCard()
 
@@ -109,8 +109,7 @@ describe('PostCard', () => {
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Bookmark' }))
 
     expect(post).toHaveBeenCalledWith('/bookmarks/post/p1', undefined, auth)
-    expect(currentUser(store).bookmarks).toEqual(['p1'])
-    await waitFor(() => expect(store.getState().profile.bookMarkStatus).toBe('idle'))
+    await waitFor(() => expect(currentUser(store).bookmarks).toEqual(['p1']))
   })
 
   test('a bookmarked post offers "Remove bookmark"', async () => {

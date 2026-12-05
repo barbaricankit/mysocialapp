@@ -67,13 +67,12 @@ describe('Feed page', () => {
     expect(screen.getByRole('link', { name: /what's on your mind\?/i })).toHaveAttribute('href', '/compose/tweet')
   })
 
-  test('shows a single "For You" tab, selected', () => {
+  // A tab bar with a single tab is not rendered (Phase 6 Q12). Phase 11 adds "Following".
+  test('shows no tab bar while "For You" is the only feed', () => {
     get.mockReturnValue(new Promise(() => {}))
     renderFeed()
 
-    const tabs = screen.getAllByRole('tab')
-    expect(tabs).toHaveLength(1)
-    expect(tabs[0]).toHaveTextContent('For You')
-    expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
+    expect(screen.queryByText('For You')).not.toBeInTheDocument()
   })
 })

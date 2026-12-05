@@ -7,8 +7,8 @@ import {
   fetchFeed,
   togglePostLike,
   updateCommentCountInFeeds,
-  updatePostUserDetails,
 } from './feedSlice'
+import { userUpdated } from 'features/old/auth/authSlice'
 
 jest.mock('lib/http', () => ({ ...jest.requireActual('lib/http'), http: { get: jest.fn(), post: jest.fn() } }))
 const get = http.get as jest.Mock
@@ -80,13 +80,11 @@ describe('feed slice: reducers kept for old screens', () => {
     expect(store.getState().feed.feeds.map((p) => p.comments)).toEqual([3, 0])
   })
 
-  test("updatePostUserDetails renames that user's posts only", () => {
+  test("userUpdated (a saved profile) renames that user's posts only", () => {
     const other = { _id: 'u3', username: 'rohit', fullname: 'Rohit Sharma' }
     const store = storeWithFeed([makePost({ _id: 'p1' }), makePost({ _id: 'p2', user: other })])
 
-    store.dispatch(
-      updatePostUserDetails({ userId: 'u2', user: { firstname: 'King', lastname: 'Kohli', email: 'k@x.test', bio: '' } }),
-    )
+    store.dispatch(userUpdated({ user: { _id: 'u2', username: 'virat', fullname: 'King Kohli' } }))
 
     expect(store.getState().feed.feeds.map((p) => p.user.fullname)).toEqual(['King Kohli', 'Rohit Sharma'])
   })
