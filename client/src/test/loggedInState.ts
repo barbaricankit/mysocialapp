@@ -1,7 +1,7 @@
 import { makeStore, RootState } from 'app/store'
 import type { User } from 'types/user'
 
-const user: User = { _id: 'u1', username: 'ankit', fullname: 'Ankit Singhania' }
+const user: User = { _id: 'u1', username: 'ankit', fullname: 'Ankit Singhania', bookmarks: [] }
 
 // The old auth slice is JS, so TS infers `token: null` and `user: {}`. Cast once here (typed in Phase 16).
 export const loggedInState = (): Partial<RootState> => ({

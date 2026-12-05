@@ -4,4 +4,5 @@ export type User = {
   _id: string
   username: string
   fullname: string
+  bookmarks: string[] // ids of posts the user bookmarked
 }
