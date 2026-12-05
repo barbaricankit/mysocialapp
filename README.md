@@ -43,13 +43,15 @@ client/src/
 │   ├── post/                  # post card, post detail, comments, like/bookmark
 │   ├── compose/               # Create post page: text (500 max), one image (Cloudinary), emoji; draft slice
 │   │   └── hooks/             # useDraft, useImageUpload, useSubmitPost, useCreatePostLogic
-│   ├── profile/
+│   ├── profile/               # profile page (Posts · Bookmarks tabs, Follow, ⚙ menu), Edit Profile dialog; profile slice
+│   │   └── hooks/             # useProfile, useBookmarks, useFollow, useEditProfile, useEditProfileDialog
 │   ├── notifications/
 │   ├── users/                 # search, find friends, follow, followers/following
 │   └── old/                   # legacy JS, temporary: deleted as each feature is rebuilt
 ├── lib/
 │   ├── http.ts                # axios instance: base URL + auth header
-│   ├── toggleId.ts            # add/remove an id in a list (likes), for reducers
+│   ├── toggleId.ts            # add/remove an id in a list (likes, followers), for reducers
+│   ├── countChars.ts          # characters as people see them (post and bio counters)
 │   └── useBreakpoint.ts       # mobile / tablet / desktop flags
 ├── types/                     # shared domain types (User, Post, Comment) + emoji-picker-react.d.ts
 └── test/

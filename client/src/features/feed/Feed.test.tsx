@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http } from 'lib/http'
 import { loggedInState } from 'test/loggedInState'
 import { makePost } from 'test/makePost'
@@ -53,11 +53,23 @@ describe('Feed page', () => {
     expect(within(articles[1]).getByText('Rohit Sharma')).toBeInTheDocument()
   })
 
-  test('does not refetch a feed that is already loaded', () => {
+  // T33.5 (Phase 6 CR3): a loaded feed shows at once and refreshes in the background.
+  test('a feed already loaded shows at once, with no loader, and is fetched again in the background', () => {
+    get.mockReturnValue(new Promise(() => {}))
     renderFeed({ ...loggedInState(), feed: { feeds: [makePost()], status: 'success', error: '' } })
 
-    expect(get).not.toHaveBeenCalled()
     expect(screen.getAllByRole('article')).toHaveLength(1)
+    expect(screen.queryByRole('status', { name: 'Loading' })).not.toBeInTheDocument()
+    expect(get).toHaveBeenCalledTimes(1)
+  })
+
+  test('a failed background refresh keeps the posts, with no error', async () => {
+    get.mockRejectedValue({ isAxiosError: true, response: { status: 500, data: { message: 'Server down' } } })
+    renderFeed({ ...loggedInState(), feed: { feeds: [makePost()], status: 'success', error: '' } })
+
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(1))
+    expect(screen.getAllByRole('article')).toHaveLength(1)
+    expect(screen.queryByText('Server down')).not.toBeInTheDocument()
   })
 
   test('"What\'s on your mind?" opens the compose screen', () => {
@@ -67,13 +79,12 @@ describe('Feed page', () => {
     expect(screen.getByRole('link', { name: /what's on your mind\?/i })).toHaveAttribute('href', '/compose/tweet')
   })
 
-  test('shows a single "For You" tab, selected', () => {
+  // A tab bar with a single tab is not rendered (Phase 6 Q12). Phase 11 adds "Following".
+  test('shows no tab bar while "For You" is the only feed', () => {
     get.mockReturnValue(new Promise(() => {}))
     renderFeed()
 
-    const tabs = screen.getAllByRole('tab')
-    expect(tabs).toHaveLength(1)
-    expect(tabs[0]).toHaveTextContent('For You')
-    expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
+    expect(screen.queryByText('For You')).not.toBeInTheDocument()
   })
 })

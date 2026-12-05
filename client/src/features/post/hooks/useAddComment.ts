@@ -3,8 +3,8 @@ import { unwrapResult } from '@reduxjs/toolkit'
 import { useState } from 'react'
 import { useAppDispatch } from 'app/hooks'
 import { updateCommentCountInFeeds } from 'features/feed/feedSlice'
-import { updateCommentCountInProfilePosts } from 'features/old/profile/profileSlice'
 import { addComment } from 'features/post/postSlice'
+import { incrementCommentCount } from 'features/profile/profileSlice'
 
 // The comment box. Not optimistic (Phase 4 Q5): the text is cleared and the counts go up only
 // once the server has saved the comment, so a failure never loses what the user typed.
@@ -23,7 +23,7 @@ export const useAddComment = (postId: string) => {
       setText('')
       // The post's comment count shows in the lists too (the detail page's own copy is updated by the slice).
       dispatch(updateCommentCountInFeeds({ postId }))
-      dispatch(updateCommentCountInProfilePosts({ postId }))
+      dispatch(incrementCommentCount({ postId }))
     } catch {
       toast({ status: 'error', title: "Couldn't post your comment" })
     } finally {

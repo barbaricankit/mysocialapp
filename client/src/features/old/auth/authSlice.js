@@ -36,19 +36,6 @@ export const verifyToken = createAsyncThunk('/auth/token', async (token) => {
   })
   return response.data
 })
-export const updateProfile = createAsyncThunk(
-  '/post/profiledetails',
-  async (postData) => {
-    const { token, user } = postData
-    const response = await axios({
-      method: 'POST',
-      url: `${URL}/user/details`,
-      headers: { Authorization: `Bearer ${token}` },
-      data: { user },
-    })
-    return response.data
-  },
-)
 const authSlice = createSlice({
   name: 'auth',
   initialState: {
@@ -112,6 +99,11 @@ const authSlice = createSlice({
         state.user.following.push(followId)
       }
     },
+    // Phase 6: the profile was saved; the payload is the user the server sent back.
+    // Other slices listen too (feed, profile). Ignored if it isn't the logged-in user.
+    userUpdated: (state, action) => {
+      if (state.user?._id === action.payload.user._id) state.user = { ...state.user, ...action.payload.user }
+    },
   },
   extraReducers: {
     [fetchSignInCall.pending]: (state) => {
@@ -163,27 +155,6 @@ const authSlice = createSlice({
       state.status = 'error'
       console.log(action.error.message)
     },
-    [updateProfile.pending]: (state) => {
-      state.status = 'loading'
-    },
-    [updateProfile.fulfilled]: (state, action) => {
-      if (action.payload.success) {
-        const { user } = action.payload
-        state.status = 'success'
-        state.user = user
-        state.firstname = user.firstname
-        state.lastname = user.lastname
-        state.email = user.email
-      } else {
-        state.status = 'error'
-        state.error = action.payload.message
-      }
-    },
-    [updateProfile.rejected]: (state, action) => {
-      state.status = 'error'
-      state.error = 'Something went wrong, cannot update the profile'
-      console.log(action.error.message)
-    },
   },
 })
 
@@ -197,5 +168,6 @@ export const {
   userClickedLogOut,
   userBookmarkedPost,
   updateUserFollowing,
+  userUpdated,
 } = authSlice.actions
 export default authSlice.reducer

@@ -1,4 +1,6 @@
 import '@testing-library/jest-dom'
+import { toast } from '@chakra-ui/react'
+import { waitFor } from '@testing-library/react'
 
 // jsdom has no matchMedia, but Chakra (media queries, colour mode) needs it.
 // Width queries are evaluated against window.innerWidth (jsdom default: 1024px); anything else is false.
@@ -26,6 +28,11 @@ window.matchMedia = (query: string): MediaQueryList => ({
 const { getComputedStyle } = window
 window.getComputedStyle = (element: Element) => getComputedStyle(element)
 
-afterEach(() => {
+// Chakra renders toasts into one shared manager on <body>, outside each test's container, so a
+// toast would otherwise outlive its test and match the next test's queries (seen as a flaky
+// "Couldn't save your profile" test). Close them and wait until they are gone.
+afterEach(async () => {
   localStorage.clear()
+  toast.closeAll()
+  await waitFor(() => expect(document.querySelector('[id^="chakra-toast-manager"] li')).toBeNull())
 })

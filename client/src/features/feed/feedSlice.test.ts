@@ -7,8 +7,8 @@ import {
   fetchFeed,
   togglePostLike,
   updateCommentCountInFeeds,
-  updatePostUserDetails,
 } from './feedSlice'
+import { userClickedLogOut, userUpdated } from 'features/old/auth/authSlice'
 
 jest.mock('lib/http', () => ({ ...jest.requireActual('lib/http'), http: { get: jest.fn(), post: jest.fn() } }))
 const get = http.get as jest.Mock
@@ -80,13 +80,11 @@ describe('feed slice: reducers kept for old screens', () => {
     expect(store.getState().feed.feeds.map((p) => p.comments)).toEqual([3, 0])
   })
 
-  test("updatePostUserDetails renames that user's posts only", () => {
+  test("userUpdated (a saved profile) renames that user's posts only", () => {
     const other = { _id: 'u3', username: 'rohit', fullname: 'Rohit Sharma' }
     const store = storeWithFeed([makePost({ _id: 'p1' }), makePost({ _id: 'p2', user: other })])
 
-    store.dispatch(
-      updatePostUserDetails({ userId: 'u2', user: { firstname: 'King', lastname: 'Kohli', email: 'k@x.test', bio: '' } }),
-    )
+    store.dispatch(userUpdated({ user: { _id: 'u2', username: 'virat', fullname: 'King Kohli' } }))
 
     expect(store.getState().feed.feeds.map((p) => p.user.fullname)).toEqual(['King Kohli', 'Rohit Sharma'])
   })
@@ -102,5 +100,27 @@ describe('feed slice: togglePostLike', () => {
 
     store.dispatch(togglePostLike({ postId: 'p1', userId: 'u1' }))
     expect(likes()).toEqual(['u9'])
+  })
+})
+
+describe('feed slice: refresh and log out (Phase 6 CR3)', () => {
+  test('a refresh keeps the loaded posts and success status while waiting, and when it fails', async () => {
+    const feeds = [makePost()] // one object: two makePost() calls can differ in createdAt by a millisecond
+    const store = storeWithFeed(feeds)
+    get.mockRejectedValue({ isAxiosError: true, response: { status: 500, data: { message: 'Server down' } } })
+
+    const request = store.dispatch(fetchFeed())
+    expect(store.getState().feed.status).toBe('success')
+    await request
+
+    expect(store.getState().feed).toMatchObject({ status: 'success', feeds })
+  })
+
+  test('userClickedLogOut empties it, so the next user never sees this feed', () => {
+    const store = storeWithFeed([makePost()])
+
+    store.dispatch(userClickedLogOut())
+
+    expect(store.getState().feed).toEqual(makeStore().getState().feed)
   })
 })

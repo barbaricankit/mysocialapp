@@ -3,13 +3,12 @@ import { CreatePost } from 'features/compose/CreatePost'
 import { Feed } from 'features/feed/Feed'
 import { Login, SignIn, SignUp } from 'features/old/auth'
 import Notifications from 'features/old/notification/Notifications'
-import BookMarksPage from 'features/old/profile/BookMarksPage'
-import Profile from 'features/old/profile/Profile'
 import DiscoverPeople from 'features/old/user/DiscoverPeople'
 import Followers from 'features/old/user/followers/Followers'
 import Following from 'features/old/user/following/Following'
 import SearchPage from 'features/old/user/SearchPage'
 import { PostDetail } from 'features/post/PostDetail'
+import { Profile } from 'features/profile/Profile'
 import { AppShell } from 'layouts/AppShell/AppShell'
 import { RequireAuth } from './RequireAuth'
 
@@ -40,7 +39,7 @@ export const AppRoutes = () => (
       <Route path=":userId/notifications" element={<Notifications />} />
       <Route path=":username/followers" element={<Followers />} />
       <Route path=":username/following" element={<Following />} />
-      <Route path=":username/bookmarks" element={<BookMarksPage />} />
+      <Route path=":username/bookmarks" element={<Profile tab="bookmarks" />} />
     </Route>
   </Routes>
 )

@@ -6,7 +6,7 @@ import followerReducer from 'features/old/user/followers/followerSlice'
 import followingReducer from 'features/old/user/following/followingSlice'
 import notificationReducer from 'features/old/notification/notificationSlice'
 import postReducer from 'features/post/postSlice'
-import profileReducer from 'features/old/profile/profileSlice'
+import profileReducer from 'features/profile/profileSlice'
 import userReducer from 'features/old/user/userSlice'
 
 // Keys must stay stable: old screens read them until their phase replaces them.

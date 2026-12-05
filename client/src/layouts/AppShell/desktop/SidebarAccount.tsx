@@ -1,9 +1,8 @@
 import { Box, HStack, Text } from '@chakra-ui/react'
 import { useCurrentUser } from 'app/hooks'
 import { UserAvatar } from 'components/UserAvatar/UserAvatar'
-import { SettingsMenu } from 'layouts/AppShell/SettingsMenu'
 
-// Logged-in user's avatar, name and handle at the bottom of the sidebar, with the ⚙ menu.
+// Logged-in user's avatar, name and handle at the bottom of the sidebar. ⚙ is on your profile.
 export const SidebarAccount = () => {
   const user = useCurrentUser()
 
@@ -18,7 +17,6 @@ export const SidebarAccount = () => {
           @{user.username}
         </Text>
       </Box>
-      <SettingsMenu />
     </HStack>
   )
 }

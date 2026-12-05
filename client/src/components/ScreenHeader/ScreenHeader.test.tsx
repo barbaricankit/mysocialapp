@@ -53,6 +53,14 @@ describe('ScreenHeader', () => {
     expect(screen.getByText('Home page')).toBeInTheDocument()
   })
 
+  test('with no title, shows no visible heading text but keeps a hidden level-1 heading (hiddenTitle)', () => {
+    renderWithProviders(<ScreenHeader hiddenTitle="Post" />)
+
+    const heading = screen.getByRole('heading', { level: 1, name: 'Post' })
+    expect(heading).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument()
+  })
+
   test('renders the action passed to it', () => {
     renderWithProviders(<ScreenHeader title="Comments" action={<IconButton aria-label="More options" />} />)
 

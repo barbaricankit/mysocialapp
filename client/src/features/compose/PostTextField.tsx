@@ -3,7 +3,8 @@ import Picker, { EmojiData } from 'emoji-picker-react'
 import { MouseEvent, useRef, useState } from 'react'
 import { FiSmile } from 'react-icons/fi'
 import { MIN_TAP_TARGET } from 'theme/foundations'
-import { countChars, insertAt, MAX_POST_LENGTH } from './draftText'
+import { countChars } from 'lib/countChars'
+import { insertAt, MAX_POST_LENGTH } from './draftText'
 
 type PostTextFieldProps = {
   text: string

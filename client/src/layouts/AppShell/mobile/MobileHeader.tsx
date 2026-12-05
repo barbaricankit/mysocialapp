@@ -5,11 +5,10 @@ import { useCurrentUser } from 'app/hooks'
 import { Logo } from 'components/Logo/Logo'
 import { UserAvatar } from 'components/UserAvatar/UserAvatar'
 import { MIN_TAP_TARGET } from 'theme/foundations'
-import { SettingsMenu } from 'layouts/AppShell/SettingsMenu'
 
 const HEADER_HEIGHT = '56px'
 
-// Logo on the left; notifications, settings and the user's avatar on the right (D1).
+// Logo on the left; notifications and the user's avatar on the right (D1). ⚙ is on your profile.
 export const MobileHeader = () => {
   const user = useCurrentUser()
 
@@ -40,7 +39,6 @@ export const MobileHeader = () => {
           minW={MIN_TAP_TARGET}
           h={MIN_TAP_TARGET}
         />
-        <SettingsMenu />
         <UserAvatar name={user.fullname} size="sm" />
       </HStack>
     </Flex>

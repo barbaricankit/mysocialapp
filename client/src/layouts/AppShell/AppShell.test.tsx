@@ -115,33 +115,18 @@ describe('AppShell on desktop', () => {
   })
 })
 
-describe('Settings menu', () => {
-  // Chakra animates the menu open, so items become visible asynchronously.
-  const openSettings = () => fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+// The ⚙ menu moved onto your own profile in Phase 6 (tested there, T29).
+describe('Settings menu is no longer in the shell', () => {
+  test('mobile header has no Settings button (T9.9)', () => {
+    renderShell(MOBILE, '/ankit')
 
-  test('opens with Dark mode and Log out options', async () => {
-    renderShell(MOBILE)
-    openSettings()
-
-    expect(await screen.findByRole('menuitem', { name: 'Dark mode' })).toBeInTheDocument()
-    expect(await screen.findByRole('menuitem', { name: 'Log out' })).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Primary' })).toBeInTheDocument()
+    expect(within(screen.getByRole('banner')).queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument()
   })
 
-  test('Dark mode switches the app to dark, and the option then reads Light mode', async () => {
-    renderShell(MOBILE)
-    openSettings()
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Dark mode' }))
-    openSettings()
+  test('desktop sidebar has no Settings button (T10.5)', () => {
+    renderShell(DESKTOP)
 
-    expect(await screen.findByRole('menuitem', { name: 'Light mode' })).toBeInTheDocument()
-  })
-
-  test('Log out clears the token and redirects to /login', async () => {
-    const { store } = renderShell(MOBILE)
-    openSettings()
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Log out' }))
-
-    expect(store.getState().auth.token).toBeNull()
-    expect(screen.getByTestId('location')).toHaveTextContent('/login')
+    expect(screen.queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument()
   })
 })
