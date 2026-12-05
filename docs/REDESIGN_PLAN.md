@@ -18,8 +18,8 @@ Update this table at each step. **Done = PR merged into `main`.**
 | 1 | Design foundation | `feature/redesign-01-foundation` | ✅ Done | #4 | 2026-12-05 |
 | 2 | App shell and navigation | `feature/redesign-02-app-shell` | ✅ Done | #5 | 2026-12-05 |
 | 3 | Feed and post card | `feature/redesign-03-feed` | ✅ Done | #6 | 2026-12-05 |
-| 4 | Post detail and comments | `feature/redesign-04-post-detail` | 🟦 In progress | | |
-| 5 | Create post | `feature/redesign-05-create-post` | ⬜ Not started | | |
+| 4 | Post detail and comments | `feature/redesign-04-post-detail` | ✅ Done | #7 | 2026-12-05 |
+| 5 | Create post | `feature/redesign-05-create-post` | 🟦 In progress | | |
 | 6 | Profile and Edit Profile | `feature/redesign-06-profile` | ⬜ Not started | | |
 | 7 | Notifications | `feature/redesign-07-notifications` | ⬜ Not started | | |
 | 8 | Find Friends and Search | `feature/redesign-08-search-friends` | ⬜ Not started | | |
@@ -207,7 +207,7 @@ Business logic lives in custom hooks; components render JSX.
 | `old/utils/post/`, `old/utils/buttons/`, `old/utils/servercalls/` (last users: `old/posts/`, `old/profile/`) | `features/post/` | 6 |
 | `old/utils/UserAvatar.jsx` (last user: `old/user/`) | `components/UserAvatar/` | 8 |
 | `old/posts/` | `features/post/` (✅ deleted in Phase 4) | 4 |
-| `old/tweet/` | `features/compose/` | 5 |
+| `old/tweet/` (and the `tweet` store key) | `features/compose/` | 5 |
 | `old/profile/` | `features/profile/` | 6 |
 | `old/notification/` | `features/notifications/` | 7 |
 | `old/user/` (incl. followers/following), `old/utils/` (rest), old barrels, `*.css` | `features/users/`, `components/ErrorMessage/` (created in Phase 4 from `FeedError`) | 8 |
@@ -500,6 +500,60 @@ Branch: `feature/redesign-05-create-post`
 - Action row: **Image only.** Video, Poll, Tag, Location and the visibility selector stay hidden until Phase 12.
 - **Delete:** `features/old/tweet/`.
 - **Exit:** posting text and an image works.
+
+Mockup reference: Showcase, top-right "Create a Post" (desktop). The plan's mobile header (Cancel · Create Post · Post) has no mockup screen.
+
+#### Phase 5 open questions (*awaiting approval*)
+- **Q1 · The server enforces nothing.** `POST /posts` (`backend`: `middleware/post.js`) saves `description` and `attachment` as sent. There is no length limit, empty posts are accepted, and `attachment` is stored as whatever object the client sends. **Proposal:** the client enforces 1–280 characters, or an image with no text. Server-side enforcement (length, non-empty, attachment shape and an `https://res.cloudinary.com/` URL check) goes into **B12**. Until then, the 280 limit is a UX guard, not a rule.
+- **Q2 · Send only what we render.** The old code posts the **whole Cloudinary upload response** as `attachment` (public_id, signature, version, etc.). Every reader, new and old (`PostCard`, `PostDetailContent`, `old/utils/post/PostDescription`), uses only `secure_url` and `original_filename`. **Proposal:** send `{ secure_url, original_filename }` only. Older posts keep their full objects, and nothing breaks.
+- **Q3 · The draft is local state, and the `tweet` store key goes away.** The old draft lived in Redux, so it survived leaving the page. The new page keeps it in component state: leaving the page (Back) discards it, with no "Discard post?" dialog. `old/tweet/` is the only reader of `state.tweet`, so the key is removed with it (T3 is updated). If you want the draft kept or a discard dialog, say so.
+- **Q4 · One layout, the Post button moves by width.** Both widths use `ScreenHeader` ("Create a Post", ← Back), as in the desktop mockup and the Comments page. I'm using the arrow, not a "Cancel" text button, so both sub-pages have the same header. **Post** sits in the header's action slot on mobile, where the keyboard can't cover it, and bottom-right on desktop, as in the mockup. Body: avatar, then the text area with the 😊 button inside it, then the counter, the image preview and the action row (🖼 Image only). The desktop mockup's dashed "Add Photos or Videos" drop zone is skipped (no drag-and-drop): it belongs with multiple images in Phase 12. `/compose/tweet` joins `FULL_SCREEN_PATHS`.
+- **Q5 · After posting.** The new post is added to the top of the feed (`addNewFeed`, whose TODO is removed now that this page uses it). The page then goes to `/` with `replace`, so Back doesn't reopen an empty composer. As before, `profile.posts` isn't touched (Phase 6 rewrites it). On failure the text and image stay and a toast is shown, the same rule as comments (Phase 4 Q5).
+- **Q6 · Image upload limits.** The file picker accepts JPG, PNG, GIF and WebP up to **10 MB** (the mockup's "Up to 10MB"). Anything else is rejected with a toast **before** uploading. This only guards the UX: **the owner must confirm that the Cloudinary preset (`REACT_APP_UPLOAD_PRESET`) is unsigned with restricted formats and size** (cross-cutting rule), because anyone can call it directly. The upload goes to `REACT_APP_IMAGE_UPLOAD` with plain `axios`, never through `lib/http`, so the JWT is never sent to Cloudinary (tested). An image that is uploaded and then removed, or abandoned, stays on Cloudinary. It can't be deleted from an unsigned client; accepted.
+- **Q7 · Emoji picker.** Keep the installed `emoji-picker-react@3.4.8` (no new dependency; v4 has a different API, so no upgrade here). Phase 10 lazy-loads it. A picked emoji is inserted **at the cursor**, not appended at the end as before.
+- **Q8 · The counter counts characters as users see them.** `[...text].length` (code points), so 🏏 counts as 1, not 2. Joined emoji such as family emoji count as several; accepted. The counter shows `n/280` and turns red over the limit.
+
+#### Phase 5 test scenarios (*awaiting approval*)
+The page is `features/compose/CreatePost.tsx` at `/compose/tweet`. `jest.mock('lib/http')` covers `POST /posts`. The Cloudinary call lives in `features/compose/api.ts` (`uploadImage`) and is mocked with `jest.mock` on that module, except in T24.1, which checks the request itself. `emoji-picker-react` is mocked with a single "🏏" button (the real picker needs canvas and layout, which jsdom lacks). The logged-in user is Ankit (`u1`).
+
+**T22 · Composer (`/compose/tweet`)**
+| # | Given | When | Then |
+|---|---|---|---|
+| 1 | page opened | — | the "Create a Post" heading, "Back", Ankit's avatar, the textbox "What's on your mind?", "0/280" and a disabled "Post" button |
+| 2 | — | type "Hello" | "5/280", and "Post" is enabled |
+| 3 | — | type only spaces | "Post" stays disabled |
+| 4 | — | type 281 characters | "281/280", the textbox has `aria-invalid`, and "Post" is disabled |
+| 5 | "  Hello  " typed | click "Post" | `POST /posts` with `{ description: 'Hello' }` (no `attachment` key). While waiting, "Post" is disabled |
+| 6 | after #5 succeeds | — | it lands on `/`, and the new post is first in `feed.feeds` |
+| 7 | after #5 fails | — | still on the page, the text is still there, and a toast says "Couldn't create your post" |
+
+**T23 · Emoji**
+| # | Given | When | Then |
+|---|---|---|---|
+| 1 | — | click "Add emoji" | the picker is shown, and clicking "Add emoji" again hides it |
+| 2 | "Hi there" typed, cursor after "Hi" | pick 🏏 | the text is "Hi🏏 there" |
+| 3 | "🏏" typed | — | "1/280" |
+
+**T24 · Image**
+| # | Given | When | Then |
+|---|---|---|---|
+| 1 | — | `uploadImage(file)` (real module, axios mocked) | a POST to `REACT_APP_IMAGE_UPLOAD` with FormData holding `file` and `upload_preset`, and **no** `Authorization` header |
+| 2 | — | choose `photo.png` with "Add image" | an "Uploading image" status is shown and "Post" is disabled. Then a preview `img` with alt "photo.png" and a "Remove image" button |
+| 3 | image attached, no text | click "Post" | "Post" was enabled, and `POST /posts` with `{ description: '', attachment: { secure_url, original_filename } }` and nothing else from the upload response |
+| 4 | image attached | click "Remove image" | no preview, and "Add image" is available again |
+| 5 | image attached | — | "Add image" is disabled (one image only) |
+| 6 | — | choose a PDF / a 10 MB + 1 byte PNG | no upload call, and a toast: "Choose a JPG, PNG, GIF or WebP image" / "Images must be 10 MB or smaller" |
+| 7 | the upload fails, or answers without `secure_url` | choose a PNG | no preview, a toast "Couldn't upload the image", and any typed text is unchanged |
+
+**T9 · Mobile shell, added:**
+| 7 | 375px | open `/compose/tweet` | no bottom nav and no logo header. "Post" is in the top bar, beside the "Create a Post" heading |
+
+**T10 · Desktop shell, added:**
+| 4 | 1280px | open `/compose/tweet` | the sidebar is shown, and "Post" is **not** in the top bar (it is at the bottom of the form) |
+
+**Updated existing tests:** T3.1 drops the `tweet` key. `App.test.tsx` mocks `features/compose/CreatePost` instead of `old/tweet/AddNewTweet`.
+
+**Not covered by tests, checked manually:** the real emoji picker's position and look, the preview's rounded corners, 44px tap targets, the Post button staying above the mobile keyboard, and light and dark mode. A real post with an image is posted only if you OK it, because it writes to the real account and Cloudinary.
 
 ### Phase 6 — Profile and Edit Profile
 Branch: `feature/redesign-06-profile`
