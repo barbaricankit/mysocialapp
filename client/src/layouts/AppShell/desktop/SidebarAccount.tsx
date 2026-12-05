@@ -14,7 +14,7 @@ export const SidebarAccount = () => {
         <Text fontWeight="semibold" isTruncated>
           {user.fullname}
         </Text>
-        <Text fontSize="sm" color="text.secondary" isTruncated>
+        <Text fontSize="xs" color="text.secondary" isTruncated>
           @{user.username}
         </Text>
       </Box>

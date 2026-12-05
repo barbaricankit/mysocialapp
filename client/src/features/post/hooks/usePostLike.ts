@@ -3,6 +3,7 @@ import { useAppDispatch, useAppSelector, useCurrentUser } from 'app/hooks'
 import { togglePostLike } from 'features/feed/feedSlice'
 import { userLikedProfilePost } from 'features/old/profile/profileSlice'
 import { likePost } from 'features/post/api'
+import { togglePostLike as toggleOpenPostLike } from 'features/post/postSlice'
 import type { Post } from 'types/post'
 
 // Like state for one post. Optimistic: the store changes at once and is put back if the request fails.
@@ -12,11 +13,13 @@ export const usePostLike = (post: Post) => {
   const user = useCurrentUser()
   const token = useAppSelector((state) => state.auth.token)
 
-  // The same post may be listed on the profile page too (old slice until Phase 6), so keep both in step.
+  // The same post can be in the feed, the profile list (old slice until Phase 6) and the post
+  // detail page's own copy; keep all of them in step. Each reducer skips a post it doesn't hold.
   const toggleEverywhere = () => {
     const ids = { postId: post._id, userId: user._id }
     dispatch(togglePostLike(ids))
     dispatch(userLikedProfilePost(ids))
+    dispatch(toggleOpenPostLike(ids))
   }
 
   const toggleLike = () => {

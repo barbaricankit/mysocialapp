@@ -4,14 +4,10 @@ import { Link as RouterLink } from 'react-router-dom'
 import { UserAvatar } from 'components/UserAvatar/UserAvatar'
 import { MIN_TAP_TARGET } from 'theme/foundations'
 import type { Post } from 'types/post'
-import { formatPostTime } from './formatPostTime'
+import { AuthorLine } from './AuthorLine'
 import { LikeButton } from './LikeButton'
 import { PostMenu } from './PostMenu'
 import { ShareButton } from './ShareButton'
-
-// The old post detail page picks the post from the feed slice when it sees this router state.
-// TODO(Phase 4): drop once post detail is rebuilt.
-const FROM_FEED = { page: 'feeds' }
 
 const commentLabel = (count: number) => (count === 1 ? '1 comment' : `${count} comments`)
 
@@ -31,20 +27,11 @@ export const PostCard = ({ post }: { post: Post }) => {
 
       <Box flex={1} minW={0}>
         <Flex align="start">
-          <Box flex={1} minW={0} lineHeight="short">
-            <Link as={RouterLink} to={profilePath} fontWeight="bold" color="text.primary" isTruncated display="block">
-              {user.fullname}
-            </Link>
-            <Text fontSize="sm" color="text.secondary" isTruncated>
-              <span>@{user.username}</span>
-              <span aria-hidden> · </span>
-              <time dateTime={post.createdAt}>{formatPostTime(post.createdAt)}</time>
-            </Text>
-          </Box>
+          <AuthorLine user={user} createdAt={post.createdAt} />
           <PostMenu post={post} />
         </Flex>
 
-        <Link as={RouterLink} to={postPath} state={FROM_FEED} display="block" mt={1} _hover={{ textDecoration: 'none' }}>
+        <Link as={RouterLink} to={postPath} display="block" mt={1} _hover={{ textDecoration: 'none' }}>
           <Text whiteSpace="pre-wrap" wordBreak="break-word">
             {post.description}
           </Text>
@@ -66,7 +53,6 @@ export const PostCard = ({ post }: { post: Post }) => {
           <Button
             as={RouterLink}
             to={postPath}
-            state={FROM_FEED}
             aria-label={commentLabel(post.comments)}
             variant="plain"
             size="sm"

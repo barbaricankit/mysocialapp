@@ -206,11 +206,11 @@ Business logic lives in custom hooks; components render JSX.
 | `old/feed/` | `features/feed/` | 3 |
 | `old/utils/post/`, `old/utils/buttons/`, `old/utils/servercalls/` (last users: `old/posts/`, `old/profile/`) | `features/post/` | 6 |
 | `old/utils/UserAvatar.jsx` (last user: `old/user/`) | `components/UserAvatar/` | 8 |
-| `old/posts/` | `features/post/` | 4 |
+| `old/posts/` | `features/post/` (✅ deleted in Phase 4) | 4 |
 | `old/tweet/` | `features/compose/` | 5 |
 | `old/profile/` | `features/profile/` | 6 |
 | `old/notification/` | `features/notifications/` | 7 |
-| `old/user/` (incl. followers/following), `old/utils/` (rest), old barrels, `*.css` | `features/users/`, `components/ErrorMessage/` | 8 |
+| `old/user/` (incl. followers/following), `old/utils/` (rest), old barrels, `*.css` | `features/users/`, `components/ErrorMessage/` (created in Phase 4 from `FeedError`) | 8 |
 | `old/auth/`, `components/InputField.tsx` | `features/auth/`, `layouts/AuthLayout/` | 16 |
 
 ---
@@ -395,7 +395,7 @@ HTTP is mocked with `jest.mock('lib/http')`. Time is fixed with a `now` argument
 ### Phase 4 — Post detail and comments
 Branch: `feature/redesign-04-post-detail`
 - "Comments" screen header, comment rows with like count, and a sticky bottom "Add a comment…" input with a round send button.
-- "You liked this post" confirmation chip.
+- ~~"You liked this post" confirmation chip~~: dropped (Q3).
 - Build `components/ScreenHeader` (back · title · action), moved here from Phase 1.
 - **Delete:** `features/old/posts/`.
 - **Exit:** opening a post, liking it and its comments, bookmarking and commenting behave as before.
@@ -413,7 +413,7 @@ Also in this phase (requested 2026-12-05): **no stuck focus or press state after
 #### Phase 4 decisions
 - **Q1 · Full-screen on mobile.** ✅ *Approved.* On mobile, `MobileLayout` hides the logo header and the bottom nav for paths in a `FULL_SCREEN_PATHS` list (`/:username/status/:id` now, `/compose/tweet` in Phase 5). The desktop sidebar stays.
 - **Q2 · How the page finds the post.** ✅ *Decided (Claude's call, delegated 2026-12-05).* Today the feed card passes a hidden router flag `page: 'feeds'`, and the old page uses it to decide whether to look in the feed list or the profile list. Opening a post from the profile page, a notification, or a pasted link sends no flag, so it looks in the wrong list or refetches. **Proposal:** drop the flag. Look in the feed list, then the profile list, then the loaded post; if the post is not found, call `GET /posts/:id`.
-- **Q3 · "You liked this post" chip.** ✅ *Decided:* it appears when you tap Like on this page and hides after **3 s**. Unliking hides it at once. It is not shown when you open a post you liked earlier.
+- **Q3 · "You liked this post" chip.** ❌ *Dropped 2026-12-05 (after it was built).* The red heart and the count already confirm the like, so the chip only repeated that. The person who gets told about a like is the post's author, through their notifications (Phase 7). Removed with its tests (old T18.8–10).
 - **Q4 · Comment replies.** ✅ *Decided:* the reply icon is hidden in Part A, and replies are built in Phase 11 (backend phase B11 + UI). The server's comment model already has a parent `comment` field, but no route serves replies.
 - **Q5 · Comment is posted only after the server confirms.** ✅ *Approved.* While the request runs, Send is disabled. On success: the comment is shown, the box clears, and the counts go up (feed, profile, this page). On failure: the text stays and a toast is shown.
 - **Q6 · Time format.** ✅ *Decided:* use the same `formatPostTime` as the card, and no separate full-date line. Under a day: "just now", "5min", "3h". Same year: "Dec 3". Earlier year: "Dec 3, 2025". No "Yesterday" or "2d": a date is fine for anything a day or older.
@@ -452,10 +452,7 @@ Every scenario renders the real component with `renderWithProviders` and checks 
 | 4 | `GET /posts/p1` fails | open it | the error message and "Try again". Clicking it calls `GET /posts/p1` again |
 | 5 | post loaded | — | name "Virat Kohli" and "@virat" link to `/virat`. The text is plain (not a link). `<time>` shows "2h". There is an image with alt text when the post has an attachment |
 | 6 | post loaded | — | the header shows the "Comments" heading, "Back" and "More options". Opening "More options" shows "Bookmark" |
-| 7 | post not liked | click "Like" | `aria-pressed` turns true, the count goes 0 → 1, `POST /liked/post/p1`, and "You liked this post" appears |
-| 8 | after #7 | 3 s pass (fake timers) | the chip is gone, and the post stays liked |
-| 9 | after #7 | click "Like" again within 3 s | the chip is gone at once, and the count is 0 |
-| 10 | post already liked when opened | — | no chip |
+| 7 | post not liked | click "Like" | `aria-pressed` turns true, the count goes 0 → 1, `POST /liked/post/p1` |
 
 **T19 · Comment list (on the detail page)**
 | # | Given | When | Then |
@@ -485,6 +482,14 @@ Every scenario renders the real component with `renderWithProviders` and checks 
 | 6 | 375px, logged in | open `/virat/status/p1` | no "Home" bottom-nav link and no logo header. On `/`, both are shown |
 
 **Updated existing tests:** `App.test.tsx` mocks the new page instead of `old/posts/PostPage`. T15.3 checks the post link only, without router state (Q2).
+
+#### Phase 4 build notes (2026-12-05)
+- **Back (T17):** history v5's `idx` in `window.history.state` decides it (0 = the page the app was opened on, and it survives a refresh). The location key `'default'` only marks a first browser entry and is lost on refresh, so it was not used. The Back tests therefore run under `BrowserRouter` in jsdom instead of `MemoryRouter`. Same scenarios, and the "previous page" is a profile page so the home fallback can't make it pass by accident.
+- **Shared:** `features/post/AuthorLine.tsx` (name · @handle · time) is used by the card, the detail page and comments. `FeedError` moved to `components/ErrorMessage/` (now its second user). `lib/toggleId.ts` is used by both slices.
+- **Layout:** both layouts' `<main>` is now a flex column that fills the height, so a page can use `flex={1}` (the detail page does, so its comment box sits at the bottom with no stray scroll).
+- **Comments race:** the slice ignores a comments response for a post that is no longer open (`commentsFor`).
+- **Mobile Enter:** Enter sends on mobile keyboards too, so a new line in a comment needs a hardware keyboard (Shift+Enter). Revisit if users want multi-line comments on phones.
+- **Checked in the browser** (desktop, plus 390px light and dark): full-screen on mobile, comment box at the bottom, empty state, and Back from a direct load going to `/`. Like and posting a comment were not clicked on the real account, because that writes real data; they are covered by T18 and T21.
 
 **Not covered by tests, checked manually** (jsdom does not apply CSS states or real layout): no focus ring or grey after a click or tap, the scale on like/share/send only, the sticky input above the mobile keyboard, 44px tap targets, and light and dark mode.
 

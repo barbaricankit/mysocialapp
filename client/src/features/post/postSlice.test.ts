@@ -38,13 +38,14 @@ describe('post slice: fetchPost', () => {
   })
 
   test('stores the post when the server reports success', async () => {
-    get.mockResolvedValue({ data: { success: true, post: makePost() } })
+    const p1 = makePost()
+    get.mockResolvedValue({ data: { success: true, post: p1 } })
     const store = makeStore(loggedInState())
 
     await store.dispatch(fetchPost('p1'))
 
     expect(store.getState().post.status).toBe('success')
-    expect(store.getState().post.post).toEqual(makePost())
+    expect(store.getState().post.post).toEqual(p1)
   })
 
   test('is an error when the server answers success: false', async () => {

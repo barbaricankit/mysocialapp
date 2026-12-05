@@ -14,7 +14,8 @@ import { NavLink, useParams } from 'react-router-dom';
 import { AiOutlineRetweet } from 'react-icons/ai';
 import { FaRegHeart } from 'react-icons/fa';
 import { togglePostLike as userLikedFeedPost } from 'features/feed/feedSlice';
-import { userLikedComment } from '../../posts/postSlice';
+// old/posts was deleted in Phase 4; this folder goes in Phase 6.
+import { toggleCommentLike as userLikedComment } from 'features/post/postSlice';
 import { userLikedProfilePost } from '../../profile/profileSlice';
 
 export {

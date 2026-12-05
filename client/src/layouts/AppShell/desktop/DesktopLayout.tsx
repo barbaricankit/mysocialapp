@@ -1,4 +1,4 @@
-import { Box, Flex } from '@chakra-ui/react'
+import { Flex } from '@chakra-ui/react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { Sidebar } from './Sidebar'
 import { TopSearchBar } from './TopSearchBar'
@@ -14,10 +14,11 @@ export const DesktopLayout = () => {
   return (
     <Flex maxW={MAX_CONTENT_WIDTH} mx="auto" minH="100vh">
       <Sidebar />
-      <Box as="main" flex={1} minW={0}>
+      {/* Flex column so a page can fill the height left under the search bar (flex={1}). */}
+      <Flex as="main" direction="column" flex={1} minW={0}>
         {showTopSearchBar && <TopSearchBar />}
         <Outlet />
-      </Box>
+      </Flex>
     </Flex>
   )
 }

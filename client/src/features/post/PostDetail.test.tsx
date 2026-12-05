@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { Route, Routes } from 'react-router-dom'
 import { makeStore, RootState } from 'app/store'
 import { http } from 'lib/http'
@@ -49,7 +49,6 @@ const postRequests = () => get.mock.calls.filter(([url]) => url === '/posts/p1')
 const commentRequests = () => get.mock.calls.filter(([url]) => url === '/comment/p1')
 const commentsSection = () => screen.getByRole('region', { name: 'Comments' })
 const likeButton = () => screen.getByRole('button', { name: 'Like' })
-const LIKED_CHIP = 'You liked this post'
 
 afterEach(() => jest.resetAllMocks())
 
@@ -116,53 +115,17 @@ describe('Post detail: content and header', () => {
   })
 })
 
-describe('Post detail: liking and the "You liked this post" chip', () => {
-  afterEach(() => jest.useRealTimers())
-
-  const likeOnPage = () => {
+describe('Post detail: liking', () => {
+  test('liking flips the button and count and calls the API', () => {
     serve()
     post.mockResolvedValue({ data: { success: true } })
     renderDetail()
-    fireEvent.click(likeButton())
-  }
 
-  test('liking flips the button and count, calls the API and shows the chip', () => {
-    likeOnPage()
+    fireEvent.click(likeButton())
 
     expect(likeButton()).toHaveAttribute('aria-pressed', 'true')
     expect(likeButton()).toHaveTextContent('1')
     expect(post).toHaveBeenCalledWith('/liked/post/p1', undefined, auth)
-    expect(screen.getByText(LIKED_CHIP)).toBeInTheDocument()
-  })
-
-  test('the chip hides after 3 seconds and the post stays liked', () => {
-    jest.useFakeTimers()
-    likeOnPage()
-
-    act(() => {
-      jest.advanceTimersByTime(3000)
-    })
-
-    expect(screen.queryByText(LIKED_CHIP)).not.toBeInTheDocument()
-    expect(likeButton()).toHaveAttribute('aria-pressed', 'true')
-  })
-
-  test('unliking within 3 seconds hides the chip at once', () => {
-    jest.useFakeTimers()
-    likeOnPage()
-
-    fireEvent.click(likeButton())
-
-    expect(screen.queryByText(LIKED_CHIP)).not.toBeInTheDocument()
-    expect(likeButton()).not.toHaveTextContent('1')
-  })
-
-  test('a post liked earlier opens without the chip', () => {
-    serve()
-    renderDetail({ inFeed: makePost({ likes: ['u1'] }) })
-
-    expect(likeButton()).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.queryByText(LIKED_CHIP)).not.toBeInTheDocument()
   })
 })
 
