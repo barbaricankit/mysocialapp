@@ -15,8 +15,8 @@ Update this table at each step. **Done = PR merged into `main`.**
 |---|---|---|---|---|---|
 | — | Prerequisite: merge login redesign | `feature/login-redesign` | ✅ Done | #3 | 2026-12-05 |
 | **Part A — UI for features we already have** |||||
-| 1 | Design foundation | `feature/redesign-01-foundation` | 🟦 In progress | | |
-| 2 | App shell and navigation | `feature/redesign-02-app-shell` | ⬜ Not started | | |
+| 1 | Design foundation | `feature/redesign-01-foundation` | ✅ Done | #4 | 2026-12-05 |
+| 2 | App shell and navigation | `feature/redesign-02-app-shell` | 🟦 In progress | | |
 | 3 | Feed and post card | `feature/redesign-03-feed` | ⬜ Not started | | |
 | 4 | Post detail and comments | `feature/redesign-04-post-detail` | ⬜ Not started | | |
 | 5 | Create post | `feature/redesign-05-create-post` | ⬜ Not started | | |
@@ -261,6 +261,42 @@ Branch: `feature/redesign-02-app-shell`
 - Move Logout and the dark-mode toggle into the profile ⚙ settings menu.
 - **Delete:** `features/old/view/`, `navigation/`, `header/`, `private/`, `theme-context/`. The old login screens stay in `features/old/auth/` and are routed from the new `app/routes.tsx` until Phase 16.
 - **Exit:** every existing route is reachable on mobile and desktop.
+
+#### Phase 2 open questions (*awaiting decision*)
+- **Q1 · `theme-context/` cannot be deleted in this phase.** 20 old files that survive Phase 2 still call `useTheme()` (feed, posts, tweet, utils, user, and `auth/AuthLayout`). Proposal: keep it, and delete it in the phase that removes its last consumer (Phase 16, because of `AuthLayout`). The new shell does not use it. The shell switches layouts at Chakra's `md` breakpoint (768px), not the old 500px.
+- **Q2 · Unread dot and count badge need backend support.** Notifications carry no read or unread state, and the server source isn't in the repo. Options: (a) defer the badge until the backend exposes unread state, and ship the bell without it now; (b) client-side "last seen" timestamp in `localStorage`, compared with each notification's `createdAt`, if the server sends that field (unverified); (c) count all notifications, which is misleading. Proposal: (a).
+- **Q3 · The "More" sidebar item has no defined content.** Proposal: drop it, because the ⚙ settings menu already holds Logout and dark mode. This follows D1's "no dead tabs" rule.
+- **Q4 · Where the ⚙ menu lives before Phase 6.** The profile page is rebuilt in Phase 6. Proposal: for now, a ⚙ menu in the shell (mobile header, bottom of the desktop sidebar) holding Dark mode and Log out. Phase 6 moves it onto the profile page.
+- **Q5 · The old desktop right sidebar (search results and who-to-follow) goes away with `view/`.** Proposal: the desktop top search bar reuses the old `user/SearchBox` and, on input, navigates to `/search`, which already renders results. Who-to-follow returns in Phase 8 (Find Friends). `/discoverpeople` stays reachable from the Search page.
+
+#### Phase 2 test scenarios (*awaiting approval*)
+New guard: `RequireAuth`, which wraps an `element`. It replaces `PrivateRoute`, which relies on beta-only `<Routes>` child handling. Viewport is set through `window.innerWidth` (mobile 375px, desktop 1280px), which the Phase 1 `matchMedia` polyfill already honours.
+
+**T8 · Routes and auth guard (`app/routes.tsx`, `RequireAuth`)**
+1. Logged out (no token in the store or `localStorage`): visiting `/`, `/search` or `/ankit` lands on `/login`.
+2. A token in the store renders the private page inside the shell.
+3. A token in `localStorage` with auth `status: 'error'` (verification failed) lands on `/login`.
+4. `/login`, `/signin` and `/signup` render without the shell: no nav, header or sidebar.
+5. Every existing private path renders its page. Old pages are stubbed so that no network calls are made. Paths: `/`, `/search`, `/discoverpeople`, `/compose/tweet`, `/:username`, `/:username/status/:id`, `/:userId/notifications`, `/:username/followers`, `/:username/following`, `/:username/bookmarks`.
+
+**T9 · Mobile shell (375px)**
+1. The bottom nav has exactly four links, named Home, Search, Create post and Profile. It has no Chats link.
+2. Their hrefs are `/`, `/search`, `/compose/tweet` and `/<username>`.
+3. The link for the current route has `aria-current="page"`.
+4. The top header shows the logo, a Notifications link to `/<userId>/notifications` (icon-only, with an `aria-label`), and the user's avatar.
+5. No desktop sidebar is rendered.
+
+**T10 · Desktop shell (1280px)**
+1. The sidebar has the links Home, Notifications, Bookmarks (`/<username>/bookmarks`) and Profile, plus a Create Post link to `/compose/tweet`.
+2. The top search bar is present, and typing in it navigates to `/search` with the text in `state.user.searchedText`.
+3. No mobile bottom nav is rendered.
+
+**T11 · ⚙ settings menu**
+1. The menu button is labelled "Settings". Opening it shows "Dark mode" and "Log out".
+2. "Dark mode" toggles the colour mode, so the menu item afterwards reads "Light mode".
+3. "Log out" clears `auth.token` and lands on `/login`.
+
+**Not covered by tests, checked manually:** bar layout and 44px tap targets, sticky behaviour on scroll, and the look in light and dark mode.
 
 ### Phase 3 — Feed and post card
 Branch: `feature/redesign-03-feed`
