@@ -111,7 +111,7 @@ When the instruction is **"run Phase N"**, follow these steps.
 | Retweet count | 🟡 | `utils/buttons/Retweet.js` shows a **count only**. There is no retweet action. | 3 (UI), 11 (action) |
 | Notification "Follow back" button | 🟡 | Reuse `FollowButton` inside the follow notification row. | 7 |
 | Notification filter tabs (All/Likes/Comments/Follows) | 🟡 | Filter on the client by `notification_type`. No API change. | 7 |
-| Character counter `0/280` | 🟡 | Client only. Confirm the server enforces the same limit. | 5 |
+| Character counter `0/500` | 🟡 | Client in Phase 5. The server does **not** enforce it; B12 adds that. | 5, B12 |
 | Share icon on post | 🟡 | Web Share API (`navigator.share`) with a copy-link fallback. No backend. | 3 |
 | Verified badge | 🟡 | Needs an `isVerified` field on the user (server). | 11 |
 | Profile location, website, "Joined 2021" | 🟡 | `createdAt` is probably present already. Location and website need new user fields. | 6 (joined), 11 (rest) |
@@ -207,7 +207,7 @@ Business logic lives in custom hooks; components render JSX.
 | `old/utils/post/`, `old/utils/buttons/`, `old/utils/servercalls/` (last users: `old/posts/`, `old/profile/`) | `features/post/` | 6 |
 | `old/utils/UserAvatar.jsx` (last user: `old/user/`) | `components/UserAvatar/` | 8 |
 | `old/posts/` | `features/post/` (✅ deleted in Phase 4) | 4 |
-| `old/tweet/` (and the `tweet` store key) | `features/compose/` | 5 |
+| `old/tweet/` (the `tweet` store key becomes `compose`) | `features/compose/` | 5 |
 | `old/profile/` | `features/profile/` | 6 |
 | `old/notification/` | `features/notifications/` | 7 |
 | `old/user/` (incl. followers/following), `old/utils/` (rest), old barrels, `*.css` | `features/users/`, `components/ErrorMessage/` (created in Phase 4 from `FeedError`) | 8 |
@@ -496,7 +496,7 @@ Every scenario renders the real component with `renderWithProviders` and checks 
 ### Phase 5 — Create post
 Branch: `feature/redesign-05-create-post`
 - Full-screen layout on mobile (Cancel · Create Post · Post) and the desktop card layout.
-- Text area with `0/280` counter, one image preview with ✕, and the emoji picker.
+- Text area with a `0/500` counter (Q1), one image preview with ✕, and the emoji picker.
 - Action row: **Image only.** Video, Poll, Tag, Location and the visibility selector stay hidden until Phase 12.
 - **Delete:** `features/old/tweet/`.
 - **Exit:** posting text and an image works.
@@ -504,14 +504,19 @@ Branch: `feature/redesign-05-create-post`
 Mockup reference: Showcase, top-right "Create a Post" (desktop). The plan's mobile header (Cancel · Create Post · Post) has no mockup screen.
 
 #### Phase 5 open questions (*awaiting approval*)
-- **Q1 · The server enforces nothing.** `POST /posts` (`backend`: `middleware/post.js`) saves `description` and `attachment` as sent. There is no length limit, empty posts are accepted, and `attachment` is stored as whatever object the client sends. **Proposal:** the client enforces 1–280 characters, or an image with no text. Server-side enforcement (length, non-empty, attachment shape and an `https://res.cloudinary.com/` URL check) goes into **B12**. Until then, the 280 limit is a UX guard, not a rule.
-- **Q2 · Send only what we render.** The old code posts the **whole Cloudinary upload response** as `attachment` (public_id, signature, version, etc.). Every reader, new and old (`PostCard`, `PostDetailContent`, `old/utils/post/PostDescription`), uses only `secure_url` and `original_filename`. **Proposal:** send `{ secure_url, original_filename }` only. Older posts keep their full objects, and nothing breaks.
-- **Q3 · The draft is local state, and the `tweet` store key goes away.** The old draft lived in Redux, so it survived leaving the page. The new page keeps it in component state: leaving the page (Back) discards it, with no "Discard post?" dialog. `old/tweet/` is the only reader of `state.tweet`, so the key is removed with it (T3 is updated). If you want the draft kept or a discard dialog, say so.
-- **Q4 · One layout, the Post button moves by width.** Both widths use `ScreenHeader` ("Create a Post", ← Back), as in the desktop mockup and the Comments page. I'm using the arrow, not a "Cancel" text button, so both sub-pages have the same header. **Post** sits in the header's action slot on mobile, where the keyboard can't cover it, and bottom-right on desktop, as in the mockup. Body: avatar, then the text area with the 😊 button inside it, then the counter, the image preview and the action row (🖼 Image only). The desktop mockup's dashed "Add Photos or Videos" drop zone is skipped (no drag-and-drop): it belongs with multiple images in Phase 12. `/compose/tweet` joins `FULL_SCREEN_PATHS`.
-- **Q5 · After posting.** The new post is added to the top of the feed (`addNewFeed`, whose TODO is removed now that this page uses it). The page then goes to `/` with `replace`, so Back doesn't reopen an empty composer. As before, `profile.posts` isn't touched (Phase 6 rewrites it). On failure the text and image stay and a toast is shown, the same rule as comments (Phase 4 Q5).
-- **Q6 · Image upload limits.** The file picker accepts JPG, PNG, GIF and WebP up to **10 MB** (the mockup's "Up to 10MB"). Anything else is rejected with a toast **before** uploading. This only guards the UX: **the owner must confirm that the Cloudinary preset (`REACT_APP_UPLOAD_PRESET`) is unsigned with restricted formats and size** (cross-cutting rule), because anyone can call it directly. The upload goes to `REACT_APP_IMAGE_UPLOAD` with plain `axios`, never through `lib/http`, so the JWT is never sent to Cloudinary (tested). An image that is uploaded and then removed, or abandoned, stays on Cloudinary. It can't be deleted from an unsigned client; accepted.
+- **Q1 · Limit is 500 characters; the server enforces nothing yet.** ✅ *Decided 2026-12-05: 500, not 280.* `POST /posts` (`backend`: `middleware/post.js`) saves `description` and `attachment` as sent: no length limit, empty posts accepted, `attachment` stored as any object. Phase 5 enforces 1–500 characters (or an image with no text) on the client, which is a UX guard only. The server rule is in **B12** (see there).
+- **Q2 · How images are uploaded, then and now.** *Awaiting approval.*
+  - **Today's code (2021):** the browser uploads straight to Cloudinary with an **unsigned preset**, then posts the **whole upload response** (public_id, signature, version…) as `attachment`, and the server stores it unchecked. Anyone who reads the bundle has the preset name and can upload to the account; anyone can post an `attachment` pointing anywhere.
+  - **Current practice:** keep direct browser-to-cloud uploads (the file never passes through our server), but make them **signed**: the server, for a logged-in user, returns a short-lived signature (Cloudinary signed upload; the S3 equivalent is a presigned URL). The API secret stays on the server. When the post is created, the server accepts only the asset id and checks it belongs to our account/folder, instead of trusting a URL from the client.
+  - **Alternatives:** (a) upload through our own server (multer → Cloudinary/S3): simplest to secure, but every image costs server bandwidth and memory; (b) S3 presigned URLs + a CDN: no Cloudinary, but you lose its free resizing and format conversion (`f_auto,q_auto`, serving WebP/AVIF), which the feed benefits from. **Recommendation:** stay on Cloudinary, move to signed uploads in **B12**, a small client swap (`uploadImage` gets its signature from our API first).
+  - **For Phase 5 (no backend change allowed):** keep the unsigned upload, and send only `{ secure_url, original_filename }`, the two fields every reader (new and old) uses. Older posts keep their full objects; nothing breaks.
+- **Q3 · The draft is kept, but typing doesn't touch Redux.** ✅ *Decided 2026-12-05.* Typing updates the page's own state only, so nothing outside the composer re-renders per keystroke. A small `compose` slice holds the draft (text + attached image): the page reads it when it opens and writes it back **once, when it closes** (Back, a nav link, anything that unmounts it). It is cleared after a successful post and on log out (logout today resets only `auth`, so the slice listens for `userClickedLogOut`). The store key `tweet` is replaced by `compose` (only `old/tweet/` reads `tweet`, and it is deleted). Limits: the draft survives navigation, not a page refresh or closing the tab. Keeping it across refresh means `localStorage`, which would leave a user's draft on a shared device; not done unless you ask.
+- **Q4 · One layout, the Post button moves by width.** ✅ *Back arrow decided 2026-12-05.* Both widths use `ScreenHeader` ("Create a Post", ← Back), as in the desktop mockup and the Comments page, not a "Cancel" text button. **Post** sits in the header's action slot on mobile, where the keyboard can't cover it, and bottom-right on desktop, as in the mockup. Body: avatar, then the text area with the 😊 button inside it, then the counter, the image preview and the action row (🖼 Image only). The desktop mockup's dashed "Add Photos or Videos" drop zone is skipped (no drag-and-drop): it belongs with multiple images in Phase 12. `/compose/tweet` joins `FULL_SCREEN_PATHS`.
+- **Q5 · After posting.** The new post is added to the top of the feed (`addNewFeed`, whose TODO is removed now that this page uses it), and the draft is cleared. The page then goes to `/` with `replace`, so Back doesn't reopen an empty composer. As before, `profile.posts` isn't touched (Phase 6 rewrites it). On failure the text and image stay and a toast is shown, the same rule as comments (Phase 4 Q5).
+- **Q6 · Image upload limits.** The file picker accepts JPG, PNG, GIF and WebP up to **10 MB** (the mockup's "Up to 10MB"). Anything else is rejected with a toast **before** uploading. This only guards the UX: the preset name is in the client bundle, so anyone can call it directly. The upload goes to `REACT_APP_IMAGE_UPLOAD` with plain `axios`, never through `lib/http`, so the JWT is never sent to Cloudinary (tested). An image that is uploaded and then removed, or abandoned, stays on Cloudinary. It can't be deleted from an unsigned client; accepted until B12.
+  - **Owner check (Cloudinary console, not code):** Settings → Upload → Upload presets → the preset named in `REACT_APP_UPLOAD_PRESET`. Confirm: *Signing mode* is Unsigned (the current code needs it); *Allowed formats* is `jpg,png,gif,webp`; *Folder* is fixed; *Overwrite* is off and *Unique filename* is on (so a caller can't replace an existing image); an *Incoming transformation* such as `c_limit,w_2048,h_2048` caps stored size. A per-preset byte limit may not exist; the account plan's maximum image size applies (check Settings → Account/Usage). Record what you find here.
 - **Q7 · Emoji picker.** Keep the installed `emoji-picker-react@3.4.8` (no new dependency; v4 has a different API, so no upgrade here). Phase 10 lazy-loads it. A picked emoji is inserted **at the cursor**, not appended at the end as before.
-- **Q8 · The counter counts characters as users see them.** `[...text].length` (code points), so 🏏 counts as 1, not 2. Joined emoji such as family emoji count as several; accepted. The counter shows `n/280` and turns red over the limit.
+- **Q8 · The counter counts characters as users see them.** `[...text].length` (code points), so 🏏 counts as 1, not 2. Joined emoji such as family emoji count as several; accepted. The counter shows `n/500` and turns red over the limit. B12 must count the same way on the server.
 
 #### Phase 5 test scenarios (*awaiting approval*)
 The page is `features/compose/CreatePost.tsx` at `/compose/tweet`. `jest.mock('lib/http')` covers `POST /posts`. The Cloudinary call lives in `features/compose/api.ts` (`uploadImage`) and is mocked with `jest.mock` on that module, except in T24.1, which checks the request itself. `emoji-picker-react` is mocked with a single "🏏" button (the real picker needs canvas and layout, which jsdom lacks). The logged-in user is Ankit (`u1`).
@@ -519,12 +524,12 @@ The page is `features/compose/CreatePost.tsx` at `/compose/tweet`. `jest.mock('l
 **T22 · Composer (`/compose/tweet`)**
 | # | Given | When | Then |
 |---|---|---|---|
-| 1 | page opened | — | the "Create a Post" heading, "Back", Ankit's avatar, the textbox "What's on your mind?", "0/280" and a disabled "Post" button |
-| 2 | — | type "Hello" | "5/280", and "Post" is enabled |
+| 1 | page opened | — | the "Create a Post" heading, "Back", Ankit's avatar, the textbox "What's on your mind?", "0/500" and a disabled "Post" button |
+| 2 | — | type "Hello" | "5/500", and "Post" is enabled |
 | 3 | — | type only spaces | "Post" stays disabled |
-| 4 | — | type 281 characters | "281/280", the textbox has `aria-invalid`, and "Post" is disabled |
+| 4 | — | type 501 characters | "501/500", the textbox has `aria-invalid`, and "Post" is disabled |
 | 5 | "  Hello  " typed | click "Post" | `POST /posts` with `{ description: 'Hello' }` (no `attachment` key). While waiting, "Post" is disabled |
-| 6 | after #5 succeeds | — | it lands on `/`, and the new post is first in `feed.feeds` |
+| 6 | after #5 succeeds | — | it lands on `/`, the new post is first in `feed.feeds`, and opening `/compose/tweet` again shows an empty box |
 | 7 | after #5 fails | — | still on the page, the text is still there, and a toast says "Couldn't create your post" |
 
 **T23 · Emoji**
@@ -532,7 +537,7 @@ The page is `features/compose/CreatePost.tsx` at `/compose/tweet`. `jest.mock('l
 |---|---|---|---|
 | 1 | — | click "Add emoji" | the picker is shown, and clicking "Add emoji" again hides it |
 | 2 | "Hi there" typed, cursor after "Hi" | pick 🏏 | the text is "Hi🏏 there" |
-| 3 | "🏏" typed | — | "1/280" |
+| 3 | "🏏" typed | — | "1/500" |
 
 **T24 · Image**
 | # | Given | When | Then |
@@ -545,13 +550,20 @@ The page is `features/compose/CreatePost.tsx` at `/compose/tweet`. `jest.mock('l
 | 6 | — | choose a PDF / a 10 MB + 1 byte PNG | no upload call, and a toast: "Choose a JPG, PNG, GIF or WebP image" / "Images must be 10 MB or smaller" |
 | 7 | the upload fails, or answers without `secure_url` | choose a PNG | no preview, a toast "Couldn't upload the image", and any typed text is unchanged |
 
+**T25 · Draft**
+| # | Given | When | Then |
+|---|---|---|---|
+| 1 | "Half a thought" typed and a PNG attached | click "Back", then open `/compose/tweet` again | the text and the image preview are back |
+| 2 | text being typed | each keystroke | the `compose` slice is unchanged until the page closes (checked through the store, not render counts) |
+| 3 | a saved draft | log out | the `compose` slice is empty |
+
 **T9 · Mobile shell, added:**
 | 7 | 375px | open `/compose/tweet` | no bottom nav and no logo header. "Post" is in the top bar, beside the "Create a Post" heading |
 
 **T10 · Desktop shell, added:**
 | 4 | 1280px | open `/compose/tweet` | the sidebar is shown, and "Post" is **not** in the top bar (it is at the bottom of the form) |
 
-**Updated existing tests:** T3.1 drops the `tweet` key. `App.test.tsx` mocks `features/compose/CreatePost` instead of `old/tweet/AddNewTweet`.
+**Updated existing tests:** T3.1 replaces the `tweet` key with `compose`. `App.test.tsx` mocks `features/compose/CreatePost` instead of `old/tweet/AddNewTweet`.
 
 **Not covered by tests, checked manually:** the real emoji picker's position and look, the preview's rounded corners, 44px tap targets, the Post button staying above the mobile keyboard, and light and dark mode. A real post with an image is posted only if you OK it, because it writes to the real account and Cloudinary.
 
@@ -631,7 +643,15 @@ Branch: `feature/backend-11-social-graph` (from `backend`)
   - comment and post edit, delete and report (owner-only checks)
   - notification read state (unread count, mark as read), deferred from Phase 2 Q2.
 
-### Phase B12–B15 — Backend for each feature phase
+### Phase B12 — Backend: rich composer (and post validation from Phase 5)
+Branch: `feature/backend-12-rich-composer` (from `backend`)
+- **Post validation (owed by Phase 5, Q1):** `POST /posts` rejects with 400 and a `message`: a `description` longer than **500 characters** (counted as code points, like the client), and a post with neither text nor an image. Trim the text before saving.
+- **Attachment shape (Phase 5, Q2):** accept only `{ secure_url, original_filename }` (later: the asset id from a signed upload). `secure_url` must be `https://res.cloudinary.com/<our cloud>/…`. Anything else → 400. Never store client objects as-is.
+- **Signed uploads (Phase 5, Q2):** `POST /uploads/signature` (auth required) returns `{ signature, timestamp, api_key, cloud_name, folder }` for a fixed folder and allowed formats. The API secret stays on the server. Then switch the preset to signed, or retire it, once the client uses this.
+- Server-side file type and size limits (the existing Phase 12 rule below).
+- Tests for each rule; the API contract is written here before Phase 12 starts.
+
+### Phase B13–B15 — Backend for each feature phase
 Each one builds the server side listed in its UI phase below, from `backend`, before that UI phase starts.
 
 ### Phase 11 — Social graph extensions
