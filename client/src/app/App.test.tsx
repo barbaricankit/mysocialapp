@@ -8,7 +8,7 @@ import { makeStore } from './store'
 jest.mock('features/feed/Feed', () => ({ Feed: () => 'Feed page' }))
 jest.mock('features/old/user/SearchPage', () => ({ __esModule: true, default: () => 'Search page' }))
 jest.mock('features/old/user/DiscoverPeople', () => ({ __esModule: true, default: () => 'Discover page' }))
-jest.mock('features/old/tweet/AddNewTweet', () => ({ __esModule: true, default: () => 'Compose page' }))
+jest.mock('features/compose/CreatePost', () => ({ CreatePost: () => 'Compose page' }))
 jest.mock('features/old/profile/Profile', () => ({ __esModule: true, default: () => 'Profile page' }))
 jest.mock('features/post/PostDetail', () => ({ PostDetail: () => 'Post page' }))
 jest.mock('features/old/notification/Notifications', () => ({ __esModule: true, default: () => 'Notifications page' }))

@@ -76,6 +76,13 @@ describe('AppShell on mobile', () => {
     expect(screen.queryByRole('navigation', { name: 'Primary' })).not.toBeInTheDocument()
     expect(screen.queryByRole('banner')).not.toBeInTheDocument()
   })
+
+  test('the Create post page is full-screen too', () => {
+    renderShell(MOBILE, '/compose/tweet')
+
+    expect(screen.queryByRole('navigation', { name: 'Primary' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument()
+  })
 })
 
 describe('AppShell on desktop', () => {
