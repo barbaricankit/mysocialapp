@@ -1,6 +1,6 @@
 import { Button, Flex, Text, NavLink, GoogleSignIn } from '.'
-import { Divider, SimpleGrid, useToast } from '@chakra-ui/react'
-import { FaLock, FaUserPlus } from 'react-icons/fa'
+import { Divider, useToast } from '@chakra-ui/react'
+import { FaUser } from 'react-icons/fa'
 import AuthLayout from './AuthLayout'
 
 const Login = () => {
@@ -19,14 +19,15 @@ const Login = () => {
         </Text>
         <Divider />
       </Flex>
-      <SimpleGrid columns={2} spacing={4}>
-        <Button as={NavLink} to="/signin" variant="outline" size="lg" leftIcon={<FaLock />}>
-          Sign In
-        </Button>
-        <Button as={NavLink} to="/signup" variant="outline" size="lg" leftIcon={<FaUserPlus />}>
-          Sign Up
-        </Button>
-      </SimpleGrid>
+      <Button as={NavLink} to="/signin" variant="outline" size="lg" w="100%" leftIcon={<FaUser />}>
+        Continue with username/email
+      </Button>
+      <Text color="gray.500" textAlign="center" fontSize={'sm'}>
+        New to CricoTweet?{' '}
+        <Text as={NavLink} to="/signup" color="blue.500" fontWeight="semibold">
+          Create an account
+        </Text>
+      </Text>
     </AuthLayout>
   )
 }

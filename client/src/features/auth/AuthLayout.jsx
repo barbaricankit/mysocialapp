@@ -71,7 +71,7 @@ const AuthLayout = ({ title, subtitle, compact = false, children }) => {
     >
       <Box>
         <Heading size="lg">{title}</Heading>
-        <Text color="gray.500" mt={2}>
+        <Text color="gray.500" mt={1} fontSize={'sm'}>
           {subtitle}
         </Text>
         <Error status={status} error={error} />
