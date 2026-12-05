@@ -1,6 +1,7 @@
 import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit'
 import type { RootState } from 'app/store'
 import { toApiError } from 'lib/http'
+import { toggleId } from 'lib/toggleId'
 import type { Post } from 'types/post'
 import { getFeed } from './api'
 
@@ -34,23 +35,19 @@ const feedSlice = createSlice({
   reducers: {
     togglePostLike: (state, { payload }: PayloadAction<{ postId: string; userId: string }>) => {
       const post = state.feeds.find(({ _id }) => _id === payload.postId)
-      if (!post) return
-      const index = post.likes.indexOf(payload.userId)
-      if (index === -1) post.likes.push(payload.userId)
-      else post.likes.splice(index, 1)
+      if (post) toggleId(post.likes, payload.userId)
     },
 
-    // The three reducers below are dispatched only by old screens; each goes with its last caller.
-    // TODO(Phase 5): addNewFeed is dispatched by old/tweet after posting.
+    // TODO(Phase 5): addNewFeed is dispatched by old/tweet after posting; it goes with that screen.
     addNewFeed: (state, { payload }: PayloadAction<{ feed: Post }>) => {
       if (!state.feeds.some(({ _id }) => _id === payload.feed._id)) state.feeds.unshift(payload.feed)
     },
-    // TODO(Phase 4): dispatched by old/posts after a comment.
+    // Dispatched by the post detail page after a comment is saved.
     updateCommentCountInFeeds: (state, { payload }: PayloadAction<{ postId: string }>) => {
       const post = state.feeds.find(({ _id }) => _id === payload.postId)
       if (post) post.comments += 1
     },
-    // TODO(Phase 6): dispatched by old/profile after editing the profile.
+    // TODO(Phase 6): dispatched by old/profile after editing the profile; it goes with that screen.
     updatePostUserDetails: (state, { payload }: PayloadAction<{ userId: string; user: PostUserDetails }>) => {
       const { firstname, lastname } = payload.user
       state.feeds

@@ -1,8 +1,9 @@
 import { Button, Flex, Text } from '@chakra-ui/react'
 
-type FeedErrorProps = { message: string; onRetry: () => void }
+type ErrorMessageProps = { message: string; onRetry: () => void }
 
-export const FeedError = ({ message, onRetry }: FeedErrorProps) => (
+// A failed load: the reason, and a way to retry. Used by the feed and the post detail page.
+export const ErrorMessage = ({ message, onRetry }: ErrorMessageProps) => (
   <Flex direction="column" align="center" gap={3} p={8} textAlign="center">
     <Text role="alert" color="text.secondary">
       {message}

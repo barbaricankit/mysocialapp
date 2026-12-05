@@ -35,7 +35,8 @@ export const MobileHeader = () => {
           to={`/${user._id}/notifications`}
           aria-label="Notifications"
           icon={<FiBell size={22} />}
-          variant="ghost"
+          variant="plain"
+          color="text.primary"
           minW={MIN_TAP_TARGET}
           h={MIN_TAP_TARGET}
         />

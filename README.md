@@ -26,14 +26,15 @@ client/src/
 ├── theme/
 │   ├── index.ts               # extendTheme(): config (light by default) + global styles
 │   ├── foundations.ts         # brand palette, semantic colour tokens (light + dark), radii, shadows, fonts
-│   └── variants.ts            # style config for Chakra's Button/Input (objects, no JSX)
+│   └── variants.ts            # style config for Chakra's Button/Input/Menu (objects, no JSX)
 ├── layouts/
 │   ├── AuthLayout/            # login / sign-in / sign-up shell
 │   └── AppShell/              # frame around logged-in pages: mobile/ (header, bottom nav), desktop/ (sidebar, search bar)
 ├── components/                # shared React components (.tsx) used by 2+ features
 │   ├── Logo/
 │   ├── UserAvatar/
-│   ├── ScreenHeader/
+│   ├── ScreenHeader/          # Back · title · action bar for sub-pages
+│   ├── ErrorMessage/          # failed load: message + Try again
 │   ├── Loader/
 │   └── InputField/
 ├── features/                  # one folder per product feature
@@ -47,6 +48,7 @@ client/src/
 │   └── old/                   # legacy JS, temporary: deleted as each feature is rebuilt
 ├── lib/
 │   ├── http.ts                # axios instance: base URL + auth header
+│   ├── toggleId.ts            # add/remove an id in a list (likes), for reducers
 │   └── useBreakpoint.ts       # mobile / tablet / desktop flags
 ├── types/                     # shared domain types: User, Post... (created when first needed)
 └── test/

@@ -2,7 +2,6 @@ import { Route, Routes } from 'react-router-dom'
 import { Feed } from 'features/feed/Feed'
 import { Login, SignIn, SignUp } from 'features/old/auth'
 import Notifications from 'features/old/notification/Notifications'
-import PostPage from 'features/old/posts/PostPage'
 import BookMarksPage from 'features/old/profile/BookMarksPage'
 import Profile from 'features/old/profile/Profile'
 import AddNewTweet from 'features/old/tweet/AddNewTweet'
@@ -10,6 +9,7 @@ import DiscoverPeople from 'features/old/user/DiscoverPeople'
 import Followers from 'features/old/user/followers/Followers'
 import Following from 'features/old/user/following/Following'
 import SearchPage from 'features/old/user/SearchPage'
+import { PostDetail } from 'features/post/PostDetail'
 import { AppShell } from 'layouts/AppShell/AppShell'
 import { RequireAuth } from './RequireAuth'
 
@@ -36,7 +36,7 @@ export const AppRoutes = () => (
       <Route path="discoverpeople" element={<DiscoverPeople />} />
       <Route path="compose/tweet" element={<AddNewTweet />} />
       <Route path=":username" element={<Profile />} />
-      <Route path=":username/status/:id" element={<PostPage />} />
+      <Route path=":username/status/:id" element={<PostDetail />} />
       <Route path=":userId/notifications" element={<Notifications />} />
       <Route path=":username/followers" element={<Followers />} />
       <Route path=":username/following" element={<Following />} />
