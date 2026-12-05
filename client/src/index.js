@@ -6,13 +6,14 @@ import { store } from './app/store';
 import { Provider } from 'react-redux';
 import * as serviceWorker from './serviceWorker';
 import { ChakraProvider } from '@chakra-ui/react';
+import theme from './theme';
 import { BrowserRouter as Router } from 'react-router-dom';
 import { ThemeProvider } from './features/index';
 
 ReactDOM.render(
 	<React.StrictMode>
 		<Router>
-			<ChakraProvider>
+			<ChakraProvider theme={theme}>
 				<ThemeProvider>
 					<Provider store={store}>
 						<App />
