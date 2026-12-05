@@ -16,8 +16,8 @@ Update this table at each step. **Done = PR merged into `main`.**
 | — | Prerequisite: merge login redesign | `feature/login-redesign` | ✅ Done | #3 | 2026-12-05 |
 | **Part A — UI for features we already have** |||||
 | 1 | Design foundation | `feature/redesign-01-foundation` | ✅ Done | #4 | 2026-12-05 |
-| 2 | App shell and navigation | `feature/redesign-02-app-shell` | 🟦 In progress | | |
-| 3 | Feed and post card | `feature/redesign-03-feed` | ⬜ Not started | | |
+| 2 | App shell and navigation | `feature/redesign-02-app-shell` | ✅ Done | #5 | 2026-12-05 |
+| 3 | Feed and post card | `feature/redesign-03-feed` | 🟦 In progress | | |
 | 4 | Post detail and comments | `feature/redesign-04-post-detail` | ⬜ Not started | | |
 | 5 | Create post | `feature/redesign-05-create-post` | ⬜ Not started | | |
 | 6 | Profile and Edit Profile | `feature/redesign-06-profile` | ⬜ Not started | | |
@@ -152,6 +152,23 @@ Rules:
 - Typed Redux hooks `useAppDispatch` / `useAppSelector` come from `app/hooks.ts`. New code never uses plain `useSelector`.
 - Once Phase 16 is done and no `.js`/`.jsx` files remain, set `"allowJs": false`.
 
+### Component logic (hooks)
+> **Status: agreed 2026-12-05.**
+
+Business logic lives in custom hooks; components render JSX.
+
+- **One hook = one logical responsibility**, not one function. Group logic that changes together (for example, a toggle together with its rollback and its error toast). Don't create a hook per state variable or per handler.
+- **Analyse first:** list the component's responsibilities, what depends on what, and which state is shared, before moving anything.
+- **Dependencies are explicit:** if one hook needs another's data, pass it in as an argument. Never duplicate state across hooks, and prefer derived values over extra state.
+- **Orchestrator hook (`use<Component>Logic`) only when a component composes two or more hooks** that depend on each other. It wires them together and returns only what the JSX needs. A component with one responsibility calls that hook directly: a pass-through wrapper adds a file and nothing else.
+- **The component keeps** UI-only conditionals (which state to render) and layout. Business rules, such as "is this post liked", "is the feed empty" or the optimistic update and rollback, go into the hook.
+- **Pure helpers stay plain functions** (for example `formatPostTime`), not hooks.
+- **Not every component needs a hook.** Presentational components (`FeedTabs`, `EmptyFeed`) stay as they are.
+- **No gratuitous `useEffect`, `useMemo` or `useCallback`:** add one only for a real reason (syncing with something outside React, a measured cost, a stable identity that a dependency array needs).
+- **Location:** a feature's hooks go in `features/<feature>/hooks/use<Thing>.ts`. A hook that a second feature needs moves to `lib/` (the same rule as components).
+- **Tests:** hooks are tested through the component that uses them (React Testing Library, by role and text). A hook gets its own test only when it is reused, or holds logic that is hard to reach through the UI.
+- **Refactoring keeps behaviour:** no changes to logic, API calls or UI, and the existing tests pass unchanged.
+
 ### Tests
 - **Approach: TDD.** Each phase starts with a list of test scenarios. Once it is approved, the tests are written first and must fail before any code is built.
 - **Tooling:** Jest 26 + **React Testing Library**, both already included through `react-scripts`. Query by role, label or text, the way a user finds things. Use `data-testid` only as a last resort.
@@ -171,7 +188,9 @@ Rules:
 | `theme.js`, `App.test.js` (fails today), `logo.svg` (unused), `serviceWorker.js` (only calls unregister) | `theme/`, the new tests | 1 |
 | `app/store.js`, `index.js` | `app/store.ts`, `app/hooks.ts`, `index.tsx` | 1 |
 | `App.js`, `old/view/`, `old/navigation/`, `old/header/`, `old/private/`, `old/theme-context/` | `app/App.tsx`, `app/routes.tsx`, `layouts/AppShell/`, `lib/useBreakpoint.ts` | 2 |
-| `old/feed/`, `old/utils/post/`, `old/utils/buttons/`, `old/utils/servercalls/`, `old/utils/UserAvatar.jsx` | `features/feed/`, `features/post/`, `components/UserAvatar/` | 3 |
+| `old/feed/` | `features/feed/` | 3 |
+| `old/utils/post/`, `old/utils/buttons/`, `old/utils/servercalls/` (last users: `old/posts/`, `old/profile/`) | `features/post/` | 6 |
+| `old/utils/UserAvatar.jsx` (last user: `old/user/`) | `components/UserAvatar/` | 8 |
 | `old/posts/` | `features/post/` | 4 |
 | `old/tweet/` | `features/compose/` | 5 |
 | `old/profile/` | `features/profile/` | 6 |
@@ -302,10 +321,61 @@ New guard: `RequireAuth`, which wraps an `element`. It replaces `PrivateRoute`, 
 Branch: `feature/redesign-03-feed`
 - Header: an inline "What's on your mind?" composer row that opens the compose screen.
 - Feed tabs: show **For You** only. The other tabs are added in Part B.
-- Post card restyle: rounded image, action row (comment · retweet count · like · share), ⋯ menu.
+- Post card restyle: rounded image, action row (comment · like · share), and a ⋯ menu holding Bookmark (Q4).
 - Share through `navigator.share` with a copy-link fallback.
-- **Delete:** `features/old/feed/`, `utils/post/`, `utils/buttons/`, `utils/servercalls/`, `utils/UserAvatar.jsx`.
+- **Delete:** `features/old/feed/` only (Q1).
 - **Exit:** feed, like and bookmark behave exactly as before.
+
+#### Phase 3 open questions (*decided 2026-12-05*)
+- **Q1 · Most of the planned deletions can't happen in this phase.** `utils/post/`, `utils/buttons/`, `utils/servercalls/` and `utils/UserAvatar.jsx` are still used by old screens that outlive Phase 3:
+  - `old/posts/`: `PostFooter`, `PostDescription`, `PostFullDate`, `Post isComment` and `likeComment` (Phase 4).
+  - `old/profile/`: `Post` in `UserPosts` and `BookmarkPosts` (Phase 6).
+  - `old/user/`: `UserAvatar.jsx` (Phase 8).
+
+  **Decided:** delete only `features/old/feed/` (and its `feed.css` import) now. Delete each old util together with its last consumer: `utils/post/`, `utils/buttons/` and `utils/servercalls/` in Phase 6, `utils/UserAvatar.jsx` in Phase 8. The migration map gets updated to match.
+- **Q2 · The new `feed` slice keeps the old actions and shape.** Old code still dispatches `addNewFeed` (`old/tweet`, until Phase 5), `updateCommentCountInFeeds` (`old/posts`, Phase 4) and `updatePostUserDetails` (`old/profile`, Phase 6). `PostPage` reads `state.feed.feeds` when the router state is `{ page: 'feeds' }`. The new feed page itself uses none of them, but if the slice dropped them, posting, commenting or editing a profile from an old screen would leave the feed stale. **Decided:** `features/feed/feedSlice.ts` keeps all three reducers and the `feeds` field, with tests, and the old imports get repointed. The card links to post detail with `state={{ page: 'feeds' }}`.
+- **Q3 · Like and bookmark keep the cross-slice sync.** Today a like also updates `profile.posts` (`userLikedProfilePost`). A bookmark updates `auth.user.bookmarks` (`userBookmarkedPost`) and resets `profile.bookMarkStatus` so the bookmarks list refetches (`updateBookmarkStatus`). **Decided:** the new card dispatches these same old actions. Each one is removed when its slice is rewritten.
+- **Q4 · Bookmark goes in the ⋯ menu.** The mockup's feed card has no bookmark icon. Its action row is comment · retweet · like · share, with a ⋯ in the top right. **Decided:** action row **comment · like · share**, and the ⋯ menu (labelled "More options") holds **Bookmark** / **Remove bookmark**, which uses the existing API. Card items that need the backend are planned for Part B: retweet (Phase 11), edit/delete/report in ⋯ (Phase 11), the verified badge (Phase 11) and hashtag links (Phase 13).
+- **Q5 · Retweet count is hidden.** `/feeds` sends no retweet data: the old `Retweets` component is never rendered, and nothing passes it a count. Under the Part A rule it stays hidden until Phase 11. **Decided.**
+- **Q6 · Like and bookmark failures are reverted.** Today the toggle is optimistic and errors are swallowed, so the UI can drift away from the server. **Decided:** keep the optimistic toggle, and on failure undo it and show a toast.
+- **Q7 · Post time without `moment` in new code.** A small `formatPostTime(createdAt, now)` helper produces today's output ("just now", "5min", "3h", "Dec 3"), and adds the year for posts from an earlier year ("Dec 3, 2025"); today the year is dropped. `moment` stays installed until the old code that uses it is deleted. **Decided:** use native `Intl.DateTimeFormat`, not `date-fns`. date-fns is better than moment, but it isn't installed, and adding a dependency means an approved-software check for about 15 lines of date maths.
+
+#### Phase 3 test scenarios (*approved 2026-12-05*)
+HTTP is mocked with `jest.mock('lib/http')`. Time is fixed with a `now` argument, not fake timers.
+
+**T12 · Feed slice (`features/feed/feedSlice.ts`)**
+1. `fetchFeed` calls `GET /feeds` with the auth header. Pending → `loading`. Fulfilled with `success: true` → `success` with `feeds` set. Fulfilled with `success: false` → `error`. Rejected → `error`, with the message from `toApiError`.
+2. Old reducers kept: `addNewFeed` prepends and skips a duplicate id. `updateCommentCountInFeeds` increments that post's count. `updatePostUserDetails` rewrites the name fields on that user's posts only.
+3. `togglePostLike` adds the user id to the post's `likes`, and a second call removes it.
+
+**T13 · `formatPostTime`**
+1. Under 60 seconds → "just now". 5 minutes → "5min". 3 hours → "3h".
+2. Two days ago, same year → "Dec 3". Last year → "Dec 3, 2025".
+
+**T14 · Feed page (`/`)**
+1. While loading, a loading indicator is shown.
+2. On error, the message and a "Try again" button are shown, and clicking the button fetches again.
+3. An empty feed shows the empty-state text with a link to `/discoverpeople`.
+4. Each post renders as one `article`, in server order.
+5. If the feed is already loaded (status `success`), no new request is made.
+6. The "What's on your mind?" row links to `/compose/tweet`.
+7. One "For You" tab is shown, and it is selected.
+
+**T15 · `PostCard`**
+1. Shows the author's full name, @handle, relative time and text. Avatar and name link to `/<username>`.
+2. An attachment renders an image with alt text (`original_filename`, or "Post image"). With no attachment, there is no image.
+3. The post text links to `/<username>/status/<id>`, and the router state `page` is `'feeds'`.
+4. The action row has no retweet. The comment link is labelled with its count ("3 comments") and goes to the post detail.
+5. The Like button has `aria-pressed` true when the user's id is in `likes`. A click flips `aria-pressed` and the count immediately, calls `POST /liked/post/<id>`, and updates the same post in `profile.posts`.
+6. If the like request fails, the like is undone and a toast says "Couldn't like this post".
+7. The ⋯ "More options" menu shows "Bookmark", or "Remove bookmark" when the id is in `auth.user.bookmarks`. Clicking it toggles that, calls `POST /bookmarks/post/<id>` and sets `profile.bookMarkStatus` to `idle`. If the request fails, it is undone and a toast is shown.
+8. Share with `navigator.share` available: it is called with the post's absolute URL. Without it, the URL goes to `navigator.clipboard.writeText` and a toast says "Link copied". A cancelled share (`AbortError`) shows no error.
+
+**Updated:** in `App.test.tsx`, the `/` route mock points to the new `Feed`.
+
+**Not covered by tests, checked manually:** card spacing and rounded image, 44px tap targets, and the look in light and dark mode.
+
+**Deliberately not tested:** that the retweet count is absent (Q5). That only asserts a non-feature.
 
 ### Phase 4 — Post detail and comments
 Branch: `feature/redesign-04-post-detail`
@@ -382,7 +452,8 @@ Before each phase: agree an API contract with the server owner and confirm the s
 
 ### Phase 11 — Social graph extensions
 Branch: `feature/redesign-11-social-graph`
-- Retweet / repost action.
+- Retweet / repost action, and the retweet count on the post card.
+- Post ⋯ menu: edit, delete and report post (Phase 3 ships Bookmark only).
 - Profile **Replies** and **Likes** tabs (completes D2).
 - Feed **Following** tab.
 - Mention notifications.

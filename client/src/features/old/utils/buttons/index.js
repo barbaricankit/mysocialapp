@@ -13,7 +13,7 @@ import { FaRegComment } from 'react-icons/fa';
 import { NavLink, useParams } from 'react-router-dom';
 import { AiOutlineRetweet } from 'react-icons/ai';
 import { FaRegHeart } from 'react-icons/fa';
-import { userLikedFeedPost } from '../../feed/feedSlice';
+import { togglePostLike as userLikedFeedPost } from 'features/feed/feedSlice';
 import { userLikedComment } from '../../posts/postSlice';
 import { userLikedProfilePost } from '../../profile/profileSlice';
 

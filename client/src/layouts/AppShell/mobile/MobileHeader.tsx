@@ -4,7 +4,7 @@ import { NavLink } from 'react-router-dom'
 import { useCurrentUser } from 'app/hooks'
 import { Logo } from 'components/Logo/Logo'
 import { UserAvatar } from 'components/UserAvatar/UserAvatar'
-import { MIN_TAP_TARGET } from 'layouts/AppShell/constants'
+import { MIN_TAP_TARGET } from 'theme/foundations'
 import { SettingsMenu } from 'layouts/AppShell/SettingsMenu'
 
 const HEADER_HEIGHT = '56px'

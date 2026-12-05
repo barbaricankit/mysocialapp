@@ -1,6 +1,6 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit'
 import authReducer from 'features/old/auth/authSlice'
-import feedReducer from 'features/old/feed/feedSlice'
+import feedReducer from 'features/feed/feedSlice'
 import followerReducer from 'features/old/user/followers/followerSlice'
 import followingReducer from 'features/old/user/following/followingSlice'
 import notificationReducer from 'features/old/notification/notificationSlice'

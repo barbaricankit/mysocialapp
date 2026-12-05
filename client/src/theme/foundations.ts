@@ -30,6 +30,9 @@ export const semanticTokens = {
   },
 }
 
+// Minimum width/height for anything tappable (accessibility rule in docs/REDESIGN_PLAN.md).
+export const MIN_TAP_TARGET = '44px'
+
 export const radii = {
   card: '1rem',
   input: '0.75rem',

@@ -5,7 +5,7 @@ import App from './App'
 import { makeStore } from './store'
 
 // Old private pages are stubbed: they fetch data on mount, and these tests only check routing.
-jest.mock('features/old/feed/Feeds', () => ({ __esModule: true, default: () => 'Feed page' }))
+jest.mock('features/feed/Feed', () => ({ Feed: () => 'Feed page' }))
 jest.mock('features/old/user/SearchPage', () => ({ __esModule: true, default: () => 'Search page' }))
 jest.mock('features/old/user/DiscoverPeople', () => ({ __esModule: true, default: () => 'Discover page' }))
 jest.mock('features/old/tweet/AddNewTweet', () => ({ __esModule: true, default: () => 'Compose page' }))

@@ -1,5 +1,5 @@
 import { Button, ModalFooter, useDispatch, useSelector, updateProfile } from '.'
-import { updatePostUserDetails } from '../feed/feedSlice'
+import { updatePostUserDetails } from 'features/feed/feedSlice'
 import { updateProfileUser, updateUserPost } from './profileSlice'
 
 const EditProfileFooter = ({ onClose }) => {

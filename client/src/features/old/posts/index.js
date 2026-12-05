@@ -21,7 +21,7 @@ import { useTheme } from '../index';
 import { postComment } from './postSlice';
 import { Loader } from '../index';
 import { updateCommentCountInProfilePosts } from '../profile/profileSlice';
-import { updateCommentCountInFeeds } from '../feed/feedSlice';
+import { updateCommentCountInFeeds } from 'features/feed/feedSlice';
 
 export {
 	PostFullDate,
