@@ -1,4 +1,5 @@
 import { fetchSignInCall, useSelector, useDispatch, Button } from '.';
+import { canSubmitSignIn } from '../validation';
 
 const SignInButton = () => {
 	const { username, password } = useSelector((state) => state.auth);
@@ -9,8 +10,10 @@ const SignInButton = () => {
 			colorScheme='blue'
 			size='lg'
 			w='100%'
-			disabled={username && password ? false : true}
-			onClick={() => dispatch(fetchSignInCall({ username, password }))}>
+			disabled={!canSubmitSignIn(username, password)}
+			onClick={() =>
+				dispatch(fetchSignInCall({ username: username.trim(), password }))
+			}>
 			Sign In
 		</Button>
 	);
