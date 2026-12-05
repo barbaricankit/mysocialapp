@@ -29,7 +29,7 @@ client/src/
 │   └── variants.ts            # style config for Chakra's Button/Input (objects, no JSX)
 ├── layouts/
 │   ├── AuthLayout/            # login / sign-in / sign-up shell
-│   └── AppShell/              # mobile header + bottom bar, desktop sidebar + right rail
+│   └── AppShell/              # frame around logged-in pages: mobile/ (header, bottom nav), desktop/ (sidebar, search bar)
 ├── components/                # shared React components (.tsx) used by 2+ features
 │   ├── Logo/
 │   ├── UserAvatar/
@@ -72,6 +72,7 @@ Conventions:
 - Colours: use semantic tokens (`bg.canvas`, `bg.surface`, `text.secondary`, `accent`...), never hex values. Buttons: `variant="primary" | "secondary"`. Inputs: `variant="soft"`. Tabs: `variant="line" colorScheme="brand"`.
 - Code moves out of a feature into `components/` or `lib/` only when a second feature needs it.
 - Import libraries directly (`@chakra-ui/react`, `react-redux`). Do not re-export them through `index` barrels.
+- Import project files from `src` (`import { useAppSelector } from 'app/hooks'`), never with `../`. Only a file in the **same folder** uses `./File`. ESLint enforces this for `.ts`/`.tsx` files (`no-restricted-imports` in `client/package.json`).
 
 ## Screenshots (old design)
 

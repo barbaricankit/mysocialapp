@@ -1,11 +1,3 @@
-.compose_btn {
-	position: fixed;
-	bottom: 1.5rem;
-	right: 1rem;
-	border-radius: 50%;
-	background-color: rgb(29, 161, 242);
-	padding: 1rem;
-}
 .delete_img {
 	position: absolute;
 	top: 0.6rem;

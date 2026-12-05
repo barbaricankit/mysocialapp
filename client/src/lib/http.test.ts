@@ -8,7 +8,7 @@ const axiosError = (response?: { status: number; data: unknown }) => ({
   response,
 })
 
-describe('http client (T5)', () => {
+describe('http client', () => {
   const original = process.env.REACT_APP_SERVER_URL
 
   afterEach(() => {
@@ -28,7 +28,7 @@ describe('http client (T5)', () => {
   })
 })
 
-describe('authHeader (T5)', () => {
+describe('authHeader', () => {
   test('returns a Bearer header for a token', () => {
     expect(authHeader('abc')).toEqual({ Authorization: 'Bearer abc' })
   })
@@ -38,7 +38,7 @@ describe('authHeader (T5)', () => {
   })
 })
 
-describe('toApiError (T5)', () => {
+describe('toApiError', () => {
   test("uses the server's status and message", () => {
     const error = axiosError({ status: 404, data: { message: 'Post not found' } })
 

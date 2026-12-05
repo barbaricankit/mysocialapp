@@ -35,7 +35,26 @@
 		"eject": "react-scripts eject"
 	},
 	"eslintConfig": {
-		"extends": "react-app"
+		"extends": "react-app",
+		"overrides": [
+			{
+				"files": [
+					"src/**/*.ts",
+					"src/**/*.tsx"
+				],
+				"rules": {
+					"no-restricted-imports": [
+						"error",
+						{
+							"patterns": [
+								"../*",
+								"./*/*"
+							]
+						}
+					]
+				}
+			}
+		]
 	},
 	"browserslist": {
 		"production": [

@@ -1,5 +1,5 @@
 import ImageUpload from './ImageUpload'
-import ComposeFloatingButton from './ComposeFloatingButton'
+import './tweet.css'
 import TweetHeader from './TweetHeader'
 import TweetButton from './TweetButton'
 import Compose from './Compose'
@@ -45,7 +45,6 @@ export {
   Error,
   Loader,
   ImageUpload,
-  ComposeFloatingButton,
   TweetHeader,
   Compose,
   ShowImage,

@@ -18,7 +18,8 @@ import { UserAvatar } from '../utils/index';
 import { FollowButton } from '../user';
 import EditProfileModal from './EditProfileModal';
 import EditProfileFooter from './EditProfileFooter';
-import { FollowersAndFollowing, UserName } from '../navigation';
+import FollowersAndFollowing from '../utils/FollowersAndFollowing';
+import UserName from '../utils/UserName';
 import { UpdateFirstName, UpdateLastName, UpdateEmail, UpdateBio } from './inputFields/index';
 import {
 	Button,

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Box, Input, InputGroup, InputProps, InputRightElement, Text } from '@chakra-ui/react'
 import { BsEyeFill, BsEyeSlashFill } from 'react-icons/bs'
-import { useTheme } from '../features/old/theme-context'
+import { useTheme } from 'features/old/theme-context'
 
 type InputFieldProps = InputProps & {
   error?: string

@@ -1,8 +1,8 @@
 import { screen } from '@testing-library/react'
-import { renderWithProviders } from '../../test/renderWithProviders'
+import { renderWithProviders } from 'test/renderWithProviders'
 import { Logo } from './Logo'
 
-describe('Logo (T6)', () => {
+describe('Logo', () => {
   test('shows the CricoTweet wordmark', () => {
     renderWithProviders(<Logo />)
 
