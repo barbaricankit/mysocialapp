@@ -1,15 +1,15 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import axios from 'axios'
 import { Link, Route, Routes } from 'react-router-dom'
 import type { RootState } from 'app/store'
 import { http } from 'lib/http'
 import { loggedInState } from 'test/loggedInState'
 import { makePost } from 'test/makePost'
 import { renderWithProviders } from 'test/renderWithProviders'
-import { uploadImage } from './api'
 import { CreatePost } from './CreatePost'
 
-jest.mock('lib/http', () => ({ ...jest.requireActual('lib/http'), http: { get: jest.fn(), post: jest.fn() } }))
-jest.mock('features/compose/api', () => ({ ...jest.requireActual('features/compose/api'), uploadImage: jest.fn() }))
+// Only third-party code is faked: the app's axios instance (`http`, for our server), plain axios (for
+// Cloudinary) and the emoji picker. Everything of ours runs for real.
 // The real picker needs canvas and layout, which jsdom lacks. Same call signature as v3: (event, { emoji }).
 jest.mock('emoji-picker-react', () => ({
   __esModule: true,
@@ -20,11 +20,14 @@ jest.mock('emoji-picker-react', () => ({
   ),
 }))
 
-const post = http.post as jest.Mock
-const upload = uploadImage as jest.Mock
+const UPLOAD_URL = 'https://api.cloudinary.com/v1_1/demo/image/upload'
+let post: jest.SpyInstance
+let upload: jest.SpyInstance
 const auth = { headers: { Authorization: 'Bearer t0k3n' } }
 const serverDown = { isAxiosError: true, response: { status: 500, data: { message: 'Server down' } } }
-const image = { secure_url: 'https://res.cloudinary.com/demo/image/upload/photo.png', original_filename: 'photo.png' }
+// What the post stores, and the fuller answer Cloudinary actually gives.
+const image = { secure_url: 'https://res.cloudinary.com/demo/image/upload/photo.png', original_filename: 'photo' }
+const cloudinaryReply = { ...image, public_id: 'abc', signature: 'sig', version: 1 }
 const newPost = makePost({ _id: 'p9', user: { _id: 'u1', username: 'ankit', fullname: 'Ankit Singhania' } })
 
 const MOBILE = 375
@@ -60,15 +63,21 @@ const imageInput = () => screen.getByLabelText('Add image')
 const type = (text: string) => fireEvent.change(textbox(), { target: { value: text } })
 const choose = (file: File) => fireEvent.change(imageInput(), { target: { files: [file] } })
 const attachImage = async () => {
-  upload.mockResolvedValue(image)
+  upload.mockResolvedValue({ data: cloudinaryReply })
   choose(pngFile())
-  await screen.findByRole('img', { name: 'photo.png' })
+  await screen.findByRole('img', { name: 'photo' })
 }
 // The top bar is the row holding the page heading (ScreenHeader).
 const topBar = () => within(screen.getByRole('heading', { name: 'Create a Post' }).parentElement as HTMLElement)
 
+beforeEach(() => {
+  process.env.REACT_APP_IMAGE_UPLOAD = UPLOAD_URL
+  post = jest.spyOn(http, 'post')
+  upload = jest.spyOn(axios, 'post')
+})
+
 afterEach(() => {
-  jest.resetAllMocks()
+  jest.restoreAllMocks()
   window.innerWidth = defaultWidth
 })
 
@@ -185,19 +194,19 @@ describe('Create post: emoji', () => {
 
 describe('Create post: image', () => {
   test('while uploading, a status shows and Post is disabled; then the preview appears', async () => {
-    let finish: (value: typeof image) => void = () => {}
+    let finish: (value: unknown) => void = () => {}
     upload.mockReturnValue(new Promise((resolve) => (finish = resolve)))
     renderComposer()
     type('Hello')
 
     choose(pngFile())
 
-    expect(upload).toHaveBeenCalledWith(expect.objectContaining({ name: 'photo.png' }))
+    expect(upload).toHaveBeenCalledWith(UPLOAD_URL, expect.any(FormData))
     expect(screen.getByRole('status', { name: 'Uploading image' })).toBeInTheDocument()
     expect(postButton()).toBeDisabled()
 
-    finish(image)
-    expect(await screen.findByRole('img', { name: 'photo.png' })).toBeInTheDocument()
+    finish({ data: cloudinaryReply })
+    expect(await screen.findByRole('img', { name: 'photo' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Remove image' })).toBeInTheDocument()
   })
 
@@ -218,7 +227,7 @@ describe('Create post: image', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove image' }))
 
-    expect(screen.queryByRole('img', { name: 'photo.png' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: 'photo' })).not.toBeInTheDocument()
     expect(imageInput()).toBeEnabled()
   })
 
@@ -250,14 +259,14 @@ describe('Create post: image', () => {
   })
 
   test('a failed upload shows a toast, no preview, and keeps the text', async () => {
-    upload.mockRejectedValue(new Error('upload failed'))
+    upload.mockRejectedValue({ isAxiosError: true, response: { status: 400, data: {} } })
     renderComposer()
     type('Hello')
 
     choose(pngFile())
 
     expect(await screen.findByText("Couldn't upload the image")).toBeInTheDocument()
-    expect(screen.queryByRole('img', { name: 'photo.png' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: 'photo' })).not.toBeInTheDocument()
     expect(textbox()).toHaveValue('Hello')
   })
 })
@@ -272,7 +281,7 @@ describe('Create post: draft', () => {
     fireEvent.click(await screen.findByRole('link', { name: 'Open composer' }))
 
     expect(textbox()).toHaveValue('Half a thought')
-    expect(screen.getByRole('img', { name: 'photo.png' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'photo' })).toBeInTheDocument()
   })
 
   test('typing does not write to the store; closing the page does', async () => {

@@ -187,7 +187,8 @@ Business logic lives in custom hooks; components render JSX.
 ### Tests
 - **Approach: TDD.** Each phase starts with a list of test scenarios. Once it is approved, the tests are written first and must fail before any code is built.
 - **Tooling:** Jest 26 + **React Testing Library**, both already included through `react-scripts`. Query by role, label or text, the way a user finds things. Use `data-testid` only as a last resort.
-- **No new test framework:** no MSW, Cypress or Playwright. API calls are mocked with `jest.mock` on `lib/http.ts`.
+- **No new test framework:** no MSW, Cypress or Playwright.
+- **Mock only third-party code** (decided 2026-12-05, from Phase 5 on): spy on axios (`jest.spyOn(http, 'post')` for our server, so `lib/http`'s own code stays real; `jest.spyOn(axios, 'post')` for Cloudinary), or mock a library jsdom can't run (`emoji-picker-react`). Never mock our own components, hooks or modules, so tests exercise the real code. Older tests that still use `jest.mock('lib/http')` or stub pages in `App.test.tsx` predate this rule.
 - `test/renderWithProviders.tsx` wraps components in Chakra + Redux store + Router.
 - **What each phase must test:**
   - Every Redux slice: reducers, plus thunks with a mocked API (pending, fulfilled and rejected).
@@ -518,7 +519,7 @@ Mockup reference: Showcase, top-right "Create a Post" (desktop). The plan's mobi
   - **Checked 2026-12-05:** Signing mode is *Unsigned*. Allowed formats, folder, overwrite, unique filename and incoming transformation: *not yet checked*.
   - **Why it isn't switched to signed now:** a signed preset needs a signature from our server for every upload. That endpoint doesn't exist until B12, so switching today would break every image upload. Order: B12 ships `POST /uploads/signature` → the client uses it → **then** switch the preset to *Signed*. Until then, tighten the unsigned preset with the settings above.
 - **Q7 · Emoji picker.** Keep the installed `emoji-picker-react@3.4.8` (no new dependency; v4 has a different API, so no upgrade here). Phase 10 lazy-loads it. A picked emoji is inserted **at the cursor**, not appended at the end as before.
-- **Q8 · The counter counts characters as users see them.** `[...text].length` (code points), so 🏏 counts as 1, not 2. Joined emoji such as family emoji count as several; accepted. The counter shows `n/500` and turns red over the limit. B12 must count the same way on the server.
+- **Q8 · The counter counts characters as users see them.** `Array.from(text).length` (code points), so 🏏 counts as 1, not 2. Joined emoji such as family emoji count as several; accepted. The counter shows `n/500` and turns red over the limit. B12 must count the same way on the server.
 
 #### Phase 5 test scenarios (*approved 2026-12-05*)
 The page is `features/compose/CreatePost.tsx` at `/compose/tweet`. `jest.mock('lib/http')` covers `POST /posts`. The Cloudinary call lives in `features/compose/api.ts` (`uploadImage`) and is mocked with `jest.mock` on that module, except in T24.1, which checks the request itself. `emoji-picker-react` is mocked with a single "🏏" button (the real picker needs canvas and layout, which jsdom lacks). The logged-in user is Ankit (`u1`).
@@ -565,7 +566,14 @@ The page is `features/compose/CreatePost.tsx` at `/compose/tweet`. `jest.mock('l
 **T10 · Desktop shell, added:**
 | 4 | 1280px | open `/compose/tweet` | the sidebar is shown, and "Post" is **not** in the top bar (it is at the bottom of the form) |
 
-**Updated existing tests:** T3.1 replaces the `tweet` key with `compose`. `App.test.tsx` mocks `features/compose/CreatePost` instead of `old/tweet/AddNewTweet`.
+**Updated existing tests:** T3.1 replaces the `tweet` key with `compose`. `App.test.tsx` renders the real Create post page (no stub; it makes no request on open).
+
+#### Phase 5 build notes (2026-12-05)
+- **Mocks:** only axios and `emoji-picker-react` are faked (see Tests). T24.1 lives in `features/compose/api.test.ts`.
+- **Draft:** `useDraft` saves to the `compose` slice in its unmount cleanup; after a successful post it clears instead. An upload still running when the page closes is lost from the draft (its result arrives after the save); accepted.
+- **Emoji:** the picker runs with `native`, so it shows system emoji and loads no images from a third-party CDN. After an emoji is inserted, the cursor is put back right after it.
+- **Image input:** a real, visually hidden `<input type="file" aria-label="Add image">` with a styled `<label>`, so keyboard and screen-reader users reach the native control.
+- `emoji-picker-react` 3.x has no types: `types/emoji-picker-react.d.ts` declares the part we use.
 
 **Not covered by tests, checked manually:** the real emoji picker's position and look, the preview's rounded corners, 44px tap targets, the Post button staying above the mobile keyboard, and light and dark mode. A real post with an image is posted only if you OK it, because it writes to the real account and Cloudinary.
 

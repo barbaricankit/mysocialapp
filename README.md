@@ -41,7 +41,8 @@ client/src/
 │   ├── auth/
 │   ├── feed/
 │   ├── post/                  # post card, post detail, comments, like/bookmark
-│   ├── compose/
+│   ├── compose/               # Create post page: text (500 max), one image (Cloudinary), emoji; draft slice
+│   │   └── hooks/             # useDraft, useImageUpload, useSubmitPost, useCreatePostLogic
 │   ├── profile/
 │   ├── notifications/
 │   ├── users/                 # search, find friends, follow, followers/following
@@ -50,9 +51,10 @@ client/src/
 │   ├── http.ts                # axios instance: base URL + auth header
 │   ├── toggleId.ts            # add/remove an id in a list (likes), for reducers
 │   └── useBreakpoint.ts       # mobile / tablet / desktop flags
-├── types/                     # shared domain types: User, Post... (created when first needed)
+├── types/                     # shared domain types (User, Post, Comment) + emoji-picker-react.d.ts
 └── test/
-    └── renderWithProviders.tsx
+    ├── renderWithProviders.tsx
+    └── loggedInState.ts, makePost.ts, makeComment.ts   # fixtures
 ```
 
 Every feature folder has the same shape:
@@ -69,6 +71,7 @@ features/<feature>/
 Conventions:
 - **TypeScript only.** New code is written from scratch in TS. Only API calls are carried over from the old code, into a typed `api.ts`.
 - **TDD with React Testing Library:** test scenarios are agreed first, the tests are written and fail, then the code is built.
+- **Mock only third-party code** in tests: spy on axios (`jest.spyOn(http, 'post')`, `jest.spyOn(axios, 'post')`) or mock a library jsdom can't run (`emoji-picker-react`). Never mock our own components, hooks or modules.
 - **Tests sit next to the code they test:** `Foo.tsx` + `Foo.test.tsx`.
 - Run `npm test` for the tests and `npx tsc --noEmit` for the type check.
 - Colours: use semantic tokens (`bg.canvas`, `bg.surface`, `text.secondary`, `accent`...), never hex values. Buttons: `variant="primary" | "secondary"`. Inputs: `variant="soft"`. Tabs: `variant="line" colorScheme="brand"`.

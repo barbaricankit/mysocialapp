@@ -48,6 +48,18 @@ describe('uploadImage (Cloudinary)', () => {
     })
   })
 
+  test.each([
+    ['missing', undefined],
+    ['without a scheme', 'api.cloudinary.com/v1_1/demo/image/upload'],
+    ['not https', 'http://api.cloudinary.com/v1_1/demo/image/upload'],
+  ])('refuses to upload when the upload URL is %s, instead of posting to our own origin', async (_, url) => {
+    if (url === undefined) delete process.env.REACT_APP_IMAGE_UPLOAD
+    else process.env.REACT_APP_IMAGE_UPLOAD = url
+
+    await expect(uploadImage(file)).rejects.toThrow('REACT_APP_IMAGE_UPLOAD')
+    expect(axiosPost).not.toHaveBeenCalled()
+  })
+
   test('fails when the answer has no secure_url', async () => {
     axiosPost.mockResolvedValue({ data: { error: { message: 'bad preset' } } })
 

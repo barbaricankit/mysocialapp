@@ -8,13 +8,27 @@ type AuthorLineProps = {
   createdAt: string
 }
 
+// Fixed line heights make the two-line block exactly 36px, and the avatar beside it the same,
+// so their top and bottom edges line up whatever the font renders at.
+const NAME_LINE_HEIGHT = 20
+const HANDLE_LINE_HEIGHT = 16
+export const AUTHOR_AVATAR_SIZE = `${NAME_LINE_HEIGHT + HANDLE_LINE_HEIGHT}px`
+
 // "Full Name" (link to the profile), then "@handle · 3h". Shared by post cards, the post detail and comments.
 export const AuthorLine = ({ user, createdAt }: AuthorLineProps) => (
-  <Box flex={1} minW={0} lineHeight="short">
-    <Link as={RouterLink} to={`/${user.username}`} fontWeight="bold" color="text.primary" isTruncated display="block">
+  <Box flex={1} minW={0}>
+    <Link
+      as={RouterLink}
+      to={`/${user.username}`}
+      fontWeight="bold"
+      color="text.primary"
+      lineHeight={`${NAME_LINE_HEIGHT}px`}
+      isTruncated
+      display="block"
+    >
       {user.fullname}
     </Link>
-    <Text fontSize="xs" color="text.secondary" isTruncated>
+    <Text fontSize="xs" lineHeight={`${HANDLE_LINE_HEIGHT}px`} color="text.secondary" isTruncated>
       <span>@{user.username}</span>
       <span aria-hidden> · </span>
       <time dateTime={createdAt}>{formatPostTime(createdAt)}</time>

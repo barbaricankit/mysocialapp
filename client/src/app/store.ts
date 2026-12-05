@@ -1,4 +1,5 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit'
+import composeReducer from 'features/compose/composeSlice'
 import authReducer from 'features/old/auth/authSlice'
 import feedReducer from 'features/feed/feedSlice'
 import followerReducer from 'features/old/user/followers/followerSlice'
@@ -6,14 +7,13 @@ import followingReducer from 'features/old/user/following/followingSlice'
 import notificationReducer from 'features/old/notification/notificationSlice'
 import postReducer from 'features/post/postSlice'
 import profileReducer from 'features/old/profile/profileSlice'
-import tweetReducer from 'features/old/tweet/tweetSlice'
 import userReducer from 'features/old/user/userSlice'
 
 // Keys must stay stable: old screens read them until their phase replaces them.
 const rootReducer = combineReducers({
   auth: authReducer,
   feed: feedReducer,
-  tweet: tweetReducer,
+  compose: composeReducer,
   notification: notificationReducer,
   followers: followerReducer,
   following: followingReducer,

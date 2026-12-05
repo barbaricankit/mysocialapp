@@ -38,7 +38,7 @@ const feedSlice = createSlice({
       if (post) toggleId(post.likes, payload.userId)
     },
 
-    // TODO(Phase 5): addNewFeed is dispatched by old/tweet after posting; it goes with that screen.
+    // Dispatched by Create post: the new post shows at the top without refetching the feed.
     addNewFeed: (state, { payload }: PayloadAction<{ feed: Post }>) => {
       if (!state.feeds.some(({ _id }) => _id === payload.feed._id)) state.feeds.unshift(payload.feed)
     },
