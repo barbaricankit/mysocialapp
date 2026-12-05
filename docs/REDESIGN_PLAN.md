@@ -1,0 +1,403 @@
+# CricoTweet UI Redesign — Phased Plan
+
+Source mockups: `CricoTweet Cricket Social App UI Mockup.png`, `CricoTweet Cricket Social App Showcase.png`, `CricoTweet Cricket App UI Collage.png`.
+Background: plain white (`#FFFFFF` page, very light blue-grey cards/inputs) until Phase 9 (background image).
+
+> **Caveat:** the server source is **not in this repo** (`server/` only has `node_modules`). Everything marked *needs backend* below is based on the API calls the client makes today. Check each one against the real server before you start that phase.
+
+---
+
+## Status tracker
+
+Update this table at each step. **Done = PR merged into `main`.**
+
+| Phase | Name | Branch | Status | PR | Done on |
+|---|---|---|---|---|---|
+| — | Prerequisite: merge login redesign | `feature/login-redesign` | ✅ Done | #3 | 2026-12-05 |
+| **Part A — UI for features we already have** |||||
+| 1 | Design foundation | `feature/redesign-01-foundation` | 🟦 In progress | | |
+| 2 | App shell and navigation | `feature/redesign-02-app-shell` | ⬜ Not started | | |
+| 3 | Feed and post card | `feature/redesign-03-feed` | ⬜ Not started | | |
+| 4 | Post detail and comments | `feature/redesign-04-post-detail` | ⬜ Not started | | |
+| 5 | Create post | `feature/redesign-05-create-post` | ⬜ Not started | | |
+| 6 | Profile and Edit Profile | `feature/redesign-06-profile` | ⬜ Not started | | |
+| 7 | Notifications | `feature/redesign-07-notifications` | ⬜ Not started | | |
+| 8 | Find Friends and Search | `feature/redesign-08-search-friends` | ⬜ Not started | | |
+| 9 | Background image | `feature/redesign-09-background` | ⬜ Not started | | |
+| 10 | Performance: dynamic imports | `feature/redesign-10-performance` | ⬜ Not started | | |
+| **Part B — New features (backend needed)** |||||
+| 11 | Social graph extensions | `feature/redesign-11-social-graph` | ⬜ Not started | | |
+| 12 | Rich composer | `feature/redesign-12-rich-composer` | ⬜ Not started | | |
+| 13 | Hashtags and Trending | `feature/redesign-13-hashtags-trending` | ⬜ Not started | | |
+| 14 | Messages | `feature/redesign-14-messages` | ⬜ Not started | | |
+| 15 | Match Center | `feature/redesign-15-match-center` | ⬜ Not started | | |
+| **Final** |||||
+| 16 | Auth screens to TypeScript | `feature/redesign-16-auth-typescript` | ⬜ Not started | | |
+
+Status values: ⬜ Not started · 🟦 In progress · 🟨 In review (PR open) · ✅ Done (merged)
+
+---
+
+## How to run a phase
+
+When the instruction is **"run Phase N"**, follow these steps.
+
+> **Commits are made by the developer only.** Claude stages files (`git add`) and suggests a commit message, but never runs `git commit` or `git push` and never opens a PR. Creating the phase branch (step 2) is allowed.
+
+1. **Check the gate.** Phase N−1 must be ✅ Done. If it is not merged yet, stop and ask. Do not stack branches silently.
+2. **Create the branch.**
+   ```sh
+   git checkout main && git pull
+   git checkout -b <branch from the tracker>
+   ```
+   The working tree must be clean first. If it isn't, stop and ask.
+3. **Set the status** to 🟦 In progress in the tracker.
+4. **Test plan (TDD):** write the phase's test scenarios into its section, marked *awaiting approval*. **Stop here until the scenarios are approved.**
+5. **Red:** write the approved tests with React Testing Library. Run them, confirm they fail for the right reason, then **stage** them and hand over for commit (suggested message: `test: …`).
+6. **Green:** build only what the phase's section lists, until the tests pass. Refactor while they stay green. **Stage** each small, logical step and hand over for commit, with a suggested message.
+7. **Verify:**
+   - `npx tsc --noEmit`, `CI=true npm test -- --watchAll=false` and `npm run build` all pass.
+   - Every new file is `.ts`/`.tsx` and in the new structure (see [Code standards](#code-standards)).
+   - The `features/old/` code this phase replaced is **deleted**. The originals stay on the `old-design` branch.
+   - The "Exit" criteria for the phase are checked at mobile (≤480px), tablet and desktop widths.
+   - Dark mode is checked too (D4).
+8. **Open a PR** to `main` (only when asked): one reviewer minimum, CI green, staging check. Set the status to 🟨 In review and fill in the PR link.
+9. **After the merge:** set the status to ✅ Done and fill in the date.
+
+---
+
+## Decisions (locked)
+
+| # | Topic | Decision |
+|---|---|---|
+| D1 | Mobile bottom nav | **Home · Search · ➕ · Chats · Profile.** Notifications become a 🔔 icon in the top header, beside the profile avatar. Bookmarks move into Profile as a tab. Until Messages exists (Phase 14), the **Chats tab is hidden** and the bar shows Home · Search · ➕ · Profile. No dead tabs. |
+| D2 | Profile tabs | **Posts · Replies · Likes · Bookmarks.** Part A ships **Posts and Bookmarks** only. Replies and Likes are added in Phase 11, when the backend supports them. Bookmarks is only visible on your own profile. |
+| D3 | Edit profile | **Full page** at `/settings/profile`. This replaces `EditProfileModal`. |
+| D4 | Dark mode | **Keep it.** Every token needs a light and a dark value, and every phase is checked in both modes. |
+| D5 | Logo | **Current CricoTweet logo**: the white `RiChatSmileFill` icon on a blue rounded badge plus the "CricoTweet" wordmark (`features/auth/AuthLayout.jsx:32`). Not the bird in the mockups. |
+| D6 | Mockup photos and logos | **For development only.** In production, avatars, covers and post media come from user uploads. Do not commit player photos or ICC/IPL logos into `public/` or `src/`. |
+
+---
+
+## What already exists (reskin only) vs what is new
+
+**Legend:** ✅ exists → UI change only · 🟡 partial → UI change plus a small client or server change · ❌ new feature (needs backend)
+
+| Mockup element | Status | Current code | Phase |
+|---|---|---|---|
+| Home feed list | ✅ | `features/feed/Feeds.jsx`, `FeedPage.jsx`, `utils/post/*` | 3 |
+| Post card (avatar, name, handle, time, text, image) | ✅ | `utils/post/Post.jsx`, `PostUser`, `PostDate`, `PostDescription` | 3 |
+| Like (count + red heart) | ✅ | `utils/buttons/Like.js`, `servercalls/postLike.js` | 3, 4 |
+| Comment count + comments screen | ✅ | `utils/buttons/Comment.js`, `posts/PostPage.jsx`, `Comment.jsx`, `Reply.jsx` | 4 |
+| Like on a comment | ✅ | `likeComment` in `servercalls/postLike.js` | 4 |
+| Bookmark a post / bookmarked posts | ✅ | `utils/buttons/Bookmark.js`, `navigation/BookMarksPage.jsx`, `profile/BookmarkPosts.jsx` | 3, 6 |
+| Notifications list (follow, like, comment, new post) | ✅ | `features/notification/*`, `notificationType.js` | 7 |
+| Profile (own and other): name, @handle, bio, following/followers counts | ✅ | `profile/ProfileDetails.jsx`, `UserDetails.jsx`, `navigation/FollowersAndFollowing.js` | 6 |
+| Profile tabs Posts + Bookmarks | ✅ | `profile/Headers.jsx` (plain `Text`, not Chakra `Tabs`) | 6 |
+| Follow / Following button | ✅ | `user/FollowButton.jsx` | 6, 8 |
+| Edit profile: name, bio | ✅ | `profile/EditProfileModal.jsx` + `inputFields/*` | 6 |
+| Find Friends (suggested users) | ✅ | `user/DiscoverPeople.jsx`, `UsersToFollow*.jsx` | 8 |
+| Search Friends (Users tab) | ✅ | `user/SearchPage.jsx`, `SearchBox`, `SearchedUserList` (`/user/searchedUser`) | 8 |
+| Create post: text + one image + emoji | ✅ | `tweet/AddNewTweet.jsx`, `Compose`, `ImageUpload` (Cloudinary), `ShowEmoji` | 5 |
+| Desktop left sidebar | ✅ | `navigation/NavDetails.jsx`, `view/BrowserLeftSideBar.jsx` | 2 |
+| Desktop right rail "Suggested for you" + search | ✅ | `view/BrowserRightSideBar.jsx` | 2, 8 |
+| Dark mode toggle | ✅ | `header/ColorModeSwitcher.jsx` | 1 |
+| Retweet count | 🟡 | `utils/buttons/Retweet.js` shows a **count only**. There is no retweet action. | 3 (UI), 11 (action) |
+| Notification "Follow back" button | 🟡 | Reuse `FollowButton` inside the follow notification row. | 7 |
+| Notification filter tabs (All/Likes/Comments/Follows) | 🟡 | Filter on the client by `notification_type`. No API change. | 7 |
+| Character counter `0/280` | 🟡 | Client only. Confirm the server enforces the same limit. | 5 |
+| Share icon on post | 🟡 | Web Share API (`navigator.share`) with a copy-link fallback. No backend. | 3 |
+| Verified badge | 🟡 | Needs an `isVerified` field on the user (server). | 11 |
+| Profile location, website, "Joined 2021" | 🟡 | `createdAt` is probably present already. Location and website need new user fields. | 6 (joined), 11 (rest) |
+| Avatar / cover upload (camera icon) | 🟡 | The Cloudinary upload already exists for posts. Reuse it, plus server fields. | 11 |
+| Profile Replies / Likes tabs | ❌ | Needs endpoints for posts the user liked or commented on. | 11 |
+| Feed tabs Following / Trending / Matches | ❌ | `/feeds` is a single feed. | 11, 13, 15 |
+| Hashtags (clickable) + Trending Topics | ❌ | Needs hashtag parsing, indexing and a trending endpoint. | 13 |
+| Search Posts tab | ❌ | Needs a post search endpoint. | 13 |
+| Mention notifications (`@user`) | ❌ | Needs mention parsing and a new notification type. | 11 |
+| Multiple images, video, poll, tag people, location, visibility | ❌ | Each is a separate server feature. | 12 |
+| Messages / Chats | ❌ | Needs real-time infrastructure, new models and an auth review. | 14 |
+| Match Center + Live Match widget | ❌ | Needs a third-party cricket data API, which requires IT/Security and vendor approval. | 15 |
+| Bookmarks "Users" tab | ❌ | Bookmarking users is a new concept. **Not planned.** | — |
+
+---
+
+## Code standards
+
+> **Status: agreed 2026-12-05.**
+
+The old design and code are kept on the **`old-design`** branch, so deleting migrated files on the redesign branches loses nothing.
+
+### Folder structure
+The target layout is documented in the [README](../README.md#project-structure).
+
+Rules:
+- **Feature-first:** code used by one feature lives inside that feature. Code moves to `components/` or `lib/` only once a **second** feature needs it.
+- **No re-export barrels for third-party libraries.** Import from `@chakra-ui/react`, `react-redux` and so on directly. The old `import { Box, useSelector } from '.'` pattern is not carried over.
+- **Old code is parked, not converted.**
+  - Phase 1 moves every old feature folder to `features/old/` unchanged (only broken import paths are fixed).
+  - New screens are written **from scratch in TypeScript** in `features/<feature>/`.
+  - **Only the API calls are reused.** Their endpoints and payloads are copied into a typed `features/<feature>/api.ts`.
+  - When a phase's new screens replace the old ones, delete that part of `features/old/`.
+- **Store keys stay the same** (`auth`, `feed`, `post` …). A new slice replaces the old one under the same key. If old code still reads that key, the new slice keeps those fields until the old reader is deleted, and a test covers them.
+- **`theme/` vs `components/`:**
+  - `theme/variants/` holds **style configuration only**: plain objects telling Chakra how a `Button`, `Input` or `Tabs` looks. No JSX.
+  - `components/` holds **React components** (`.tsx`) that render UI, such as `Logo` or `UserAvatar`.
+- **Tests sit next to the file they test** (`Foo.tsx` + `Foo.test.tsx`).
+
+### TypeScript
+- Every new file is `.ts`/`.tsx`, written from scratch. Old `.js`/`.jsx` under `features/old/` is never converted, only deleted. `strict` is already on in `tsconfig.json`.
+- No `any`. If one is unavoidable, it gets a comment explaining why.
+- Shared domain types (`User`, `Post`, `Comment`, `Notification`) live in `src/types/`.
+- Typed Redux hooks `useAppDispatch` / `useAppSelector` come from `app/hooks.ts`. New code never uses plain `useSelector`.
+- Once Phase 16 is done and no `.js`/`.jsx` files remain, set `"allowJs": false`.
+
+### Tests
+- **Approach: TDD.** Each phase starts with a list of test scenarios. Once it is approved, the tests are written first and must fail before any code is built.
+- **Tooling:** Jest 26 + **React Testing Library**, both already included through `react-scripts`. Query by role, label or text, the way a user finds things. Use `data-testid` only as a last resort.
+- **No new test framework:** no MSW, Cypress or Playwright. API calls are mocked with `jest.mock` on `lib/http.ts`.
+- `test/renderWithProviders.tsx` wraps components in Chakra + Redux store + Router.
+- **What each phase must test:**
+  - Every Redux slice: reducers, plus thunks with a mocked API (pending, fulfilled and rejected).
+  - Every pure helper (formatters, validation).
+  - Every component with behaviour: clicks, conditional rendering, form validation, empty, loading and error states.
+  - Purely presentational components need no test. No snapshot tests.
+- The gate is the test run in the "Verify" step above. It must pass, and no test may be skipped.
+
+### Old → new migration map
+
+| Old code (after the Phase 1 move to `src/features/old/`) | Replaced by | Deleted in phase |
+|---|---|---|
+| `theme.js`, `App.test.js` (fails today), `logo.svg` (unused), `serviceWorker.js` (only calls unregister) | `theme/`, the new tests | 1 |
+| `app/store.js`, `index.js` | `app/store.ts`, `app/hooks.ts`, `index.tsx` | 1 |
+| `App.js`, `old/view/`, `old/navigation/`, `old/header/`, `old/private/`, `old/theme-context/` | `app/App.tsx`, `app/routes.tsx`, `layouts/AppShell/`, `lib/useBreakpoint.ts` | 2 |
+| `old/feed/`, `old/utils/post/`, `old/utils/buttons/`, `old/utils/servercalls/`, `old/utils/UserAvatar.jsx` | `features/feed/`, `features/post/`, `components/UserAvatar/` | 3 |
+| `old/posts/` | `features/post/` | 4 |
+| `old/tweet/` | `features/compose/` | 5 |
+| `old/profile/` | `features/profile/` | 6 |
+| `old/notification/` | `features/notifications/` | 7 |
+| `old/user/` (incl. followers/following), `old/utils/` (rest), old barrels, `*.css` | `features/users/`, `components/ErrorMessage/` | 8 |
+| `old/auth/`, `components/InputField.tsx` | `features/auth/`, `layouts/AuthLayout/` | 16 |
+
+---
+
+## Part A — UI for features we already have
+
+Rule for Part A: **no backend changes.** If a mockup element needs the server, hide it. Do not render it disabled and do not fake its data.
+
+### Phase 1 — Foundation
+Branch: `feature/redesign-01-foundation`
+- **TypeScript and test setup:**
+  - Install `@types/jest@26` and upgrade `@testing-library/jest-dom` to v5 and `@testing-library/react` to v12 (the last line for React 17; it ships its own types).
+  - Add `"jest"` to the `tsconfig` `types`.
+  - Create `test/renderWithProviders.tsx`.
+  - In `setupTests.ts`: a `matchMedia` polyfill (width queries only), a jsdom `getComputedStyle` workaround, and clearing `localStorage` after each test.
+- **Chakra 1.6.3 → 1.8.9** (same major): needed for semantic tokens, i.e. light/dark colour pairs.
+- **Park the old code:** `git mv` every old folder into `features/old/` and fix only the import paths that break. No other edits to old code.
+- **Skeleton:** `index.tsx`, `app/store.ts` (still registers the old slices), `app/hooks.ts`, `lib/http.ts`. `types/` is created when the first shared type is needed.
+- **Theme:**
+  - `theme/foundations.ts`: brand palette (`#1D8CF0`), semantic colour tokens with **light and dark** values, radii, shadows, fonts.
+  - `theme/variants.ts`: **named** variants only, `Button` `primary`/`secondary` (pill) and `Input` `soft`. Chakra's defaults are untouched so the old screens keep their look. Tabs need no variant: `variant="line" colorScheme="brand"`.
+  - Default colour mode is light. Delete the old `theme.js`.
+- **Shared components:** `components/Logo` (D5) and `components/UserAvatar`.
+- **Delete:** `App.test.js`, `logo.svg`, `serviceWorker.js`.
+- **Not in this phase:**
+  - Old screens keep their own colours, because they get deleted anyway.
+  - `ScreenHeader` moves to Phase 4, its first real use.
+  - The verified badge moves to Phase 11.
+- **Exit:** the app looks and behaves exactly as before, and every scenario below passes.
+
+#### Phase 1 test scenarios — ✅ approved 2026-12-05, all passing
+
+**T1 · Test helper `renderWithProviders`**
+1. Renders its children inside Chakra, Redux and Router without errors.
+2. With a `preloadedState`, a component reading `state.auth` sees that value.
+3. With an initial `route`, a component on that route renders.
+
+**T2 · App smoke test** (safety net for the `features/old/` move)
+1. Logged out, `/login` shows "Welcome Back" and a "Continue with username/email" link.
+2. Logged out, visiting `/` sends the user to `/login`.
+
+**T3 · Store and typed hooks**
+1. The store exposes the same keys as today: `auth`, `feed`, `tweet`, `notification`, `followers`, `following`, `profile`, `user`, `post`.
+2. `useAppSelector` returns a value from the store.
+3. `useAppDispatch` dispatches an action, and the state changes.
+
+**T4 · Theme**
+1. Every semantic colour token has both a light and a dark value. The test loops over all tokens, so a new token without a dark value fails it.
+2. The initial colour mode is `light`, and the system preference is not followed.
+
+**T5 · `lib/http`**
+1. The axios instance's `baseURL` is `REACT_APP_SERVER_URL`.
+2. `authHeader('abc')` returns `{ Authorization: 'Bearer abc' }`.
+3. `authHeader` with an empty or missing token returns `{}`. Old code sends `Bearer undefined` in this case.
+4. `toApiError` on a server error response returns `{ status, message }` using the server's message.
+5. `toApiError` on a network error (no response) returns `status: 0` and "Network error. Check your connection."
+6. `toApiError` never copies request headers into its result, so the token cannot leak into the UI or logs.
+
+**T6 · `Logo`**
+1. Shows the wordmark "CricoTweet".
+2. The icon is decorative (`aria-hidden`), so screen readers announce "CricoTweet" only once.
+
+**T7 · `UserAvatar`**
+1. With `src`, it shows an image whose alt text is the user's name.
+2. Without `src`, it shows the initials: "Ankit Singhania" → "AS".
+3. If the image fails to load, it falls back to the initials.
+4. With no name and no `src`, it shows a generic avatar with the accessible label "User avatar".
+
+**Not covered by tests, checked manually:** the visual look in light and dark mode. `tsc` and `npm run build` are gates, not tests.
+
+**Deliberately not tested:** that theme constants equal themselves (for example "`brand.500` is `#1D8CF0`"). A test like that only repeats the config and catches nothing.
+
+### Phase 2 — App shell and navigation
+Branch: `feature/redesign-02-app-shell`
+- **Mobile:**
+  - Fixed bottom bar: Home · Search · ➕ · Profile. Chats is added in Phase 14 (D1).
+  - The bar replaces the slide-in `Navigation`, `SearchFloatingButton` and `ComposeFloatingButton`.
+  - Top header: logo · 🔔 notifications (with unread dot) · avatar.
+- **Desktop:**
+  - Left sidebar: logo, Home, Notifications (count badge), Bookmarks, Profile, More, and a "Create Post" button. Messages is added in Phase 14.
+  - Top search bar.
+- Move Logout and the dark-mode toggle into the profile ⚙ settings menu.
+- **Delete:** `features/old/view/`, `navigation/`, `header/`, `private/`, `theme-context/`. The old login screens stay in `features/old/auth/` and are routed from the new `app/routes.tsx` until Phase 16.
+- **Exit:** every existing route is reachable on mobile and desktop.
+
+### Phase 3 — Feed and post card
+Branch: `feature/redesign-03-feed`
+- Header: an inline "What's on your mind?" composer row that opens the compose screen.
+- Feed tabs: show **For You** only. The other tabs are added in Part B.
+- Post card restyle: rounded image, action row (comment · retweet count · like · share), ⋯ menu.
+- Share through `navigator.share` with a copy-link fallback.
+- **Delete:** `features/old/feed/`, `utils/post/`, `utils/buttons/`, `utils/servercalls/`, `utils/UserAvatar.jsx`.
+- **Exit:** feed, like and bookmark behave exactly as before.
+
+### Phase 4 — Post detail and comments
+Branch: `feature/redesign-04-post-detail`
+- "Comments" screen header, comment rows with like count, and a sticky bottom "Add a comment…" input with a round send button.
+- "You liked this post" confirmation chip.
+- Build `components/ScreenHeader` (back · title · action), moved here from Phase 1.
+- **Delete:** `features/old/posts/`.
+
+### Phase 5 — Create post
+Branch: `feature/redesign-05-create-post`
+- Full-screen layout on mobile (Cancel · Create Post · Post) and the desktop card layout.
+- Text area with `0/280` counter, one image preview with ✕, and the emoji picker.
+- Action row: **Image only.** Video, Poll, Tag, Location and the visibility selector stay hidden until Phase 12.
+- **Delete:** `features/old/tweet/`.
+- **Exit:** posting text and an image works.
+
+### Phase 6 — Profile and Edit Profile
+Branch: `feature/redesign-06-profile`
+- Profile layout:
+  - Banner area with a gradient placeholder until cover upload exists.
+  - Overlapping avatar, an Edit Profile or Follow pill, and ⚙.
+  - Bio, "Joined" date (if `createdAt` is returned) and counts.
+- Chakra `Tabs`: **Posts · Bookmarks** (own profile only) (D2). Bookmarks now live here (D1). `/:username/bookmarks` redirects to the profile with the Bookmarks tab selected.
+- Other users' profiles use the same layout with Follow.
+- **Edit Profile full page** at `/settings/profile` (D3):
+  - The existing fields (name, bio) with a `/160` counter, and Save Changes.
+  - Delete `EditProfileModal`.
+- **Delete:** `features/old/profile/`.
+- **Exit:** profile viewing, follow and edit work. No modal remains.
+
+### Phase 7 — Notifications
+Branch: `feature/redesign-07-notifications`
+- Opened from the 🔔 in the header (mobile) and the sidebar (desktop).
+- Filter tabs All / Likes / Comments / Follows. Filtering happens on the client.
+- Row designs per type: post thumbnail for likes, quoted comment bubble, and a "Follow back" pill that reuses `FollowButton`.
+- **Delete:** `features/old/notification/`.
+
+### Phase 8 — Find Friends and Search
+Branch: `feature/redesign-08-search-friends`
+- Find Friends: list with Follow pills and a subtitle.
+- Search: pill input with a clear ✕. Users only; the Posts tab is added in Phase 13.
+- Desktop right rail: "Suggested for you" restyled, with "See all".
+- **Delete:** `features/old/user/`, the rest of `features/old/utils/`, the old barrels and CSS.
+- **Exit:** the only thing left in `features/old/` is `auth/`.
+
+---
+
+### Phase 9 — Background image
+Branch: `feature/redesign-09-background`
+- Apply the background artwork once it is shared. Use the same approach as `AuthLayout.jsx`: responsive positioning and a gradient fill for tall screens.
+- Provide a dark-mode variant or overlay (D4).
+- Check text contrast against WCAG AA on top of the artwork.
+- Self-host the images in `public/` and compress them (WebP/AVIF).
+- Runs after phases 1–8 are all ✅ Done, and needs the artwork to be shared first.
+
+### Phase 10 — Performance: dynamic imports
+Branch: `feature/redesign-10-performance`
+- **Measure first (baseline):**
+  - Gzipped bundle sizes, as printed by `npm run build`.
+  - Lighthouse (built into Chrome DevTools) on a production build, mobile preset: Performance score, LCP, TBT and JS transferred on `/login` and `/`.
+  - Record the numbers in this section.
+- **Then split:**
+  - Route-level `React.lazy` + `Suspense`, with `Loader` as the fallback.
+  - Lazy-load heavy, rarely used parts such as `emoji-picker-react`.
+- **Measure again** with the same method and record the before/after table. Keep a split only where it measurably helps.
+- **Tests:** each lazy route still renders its page; the fallback shows while the chunk loads.
+- No new dependencies. The build output plus Lighthouse are enough.
+
+---
+
+## Part B — New features (backend needed)
+
+Before each phase: agree an API contract with the server owner and confirm the server work is scheduled.
+
+### Phase 11 — Social graph extensions
+Branch: `feature/redesign-11-social-graph`
+- Retweet / repost action.
+- Profile **Replies** and **Likes** tabs (completes D2).
+- Feed **Following** tab.
+- Mention notifications.
+- Verified badge.
+- Profile location and website. **Validate the website as `https://` only and render it with `rel="noopener noreferrer"`.** Otherwise it is a `javascript:` URL / XSS risk.
+- Avatar and cover upload. Reuse the Cloudinary flow. Validate file type and size.
+
+### Phase 12 — Rich composer
+Branch: `feature/redesign-12-rich-composer`
+- Multiple images, video, polls, tag people, location, visibility selector.
+- File type and size limits ("Up to 10MB each") are enforced on the **server**. Do not trust the client.
+
+### Phase 13 — Hashtags and Trending
+Branch: `feature/redesign-13-hashtags-trending`
+- Hashtag parsing and links, a `/hashtag/:tag` page, the Trending Topics widget, the feed **Trending** tab and the search **Posts** tab.
+
+### Phase 14 — Messages (architecture decision needed first)
+Branch: `feature/redesign-14-messages`
+- Options to present for approval: (a) polling REST (simplest, worst UX), (b) WebSocket/Socket.IO on the existing server, (c) a managed realtime service (vendor approval needed).
+- Must cover: an authorisation check on every conversation read, attachment validation, rate limiting, block/mute.
+- UI:
+  - Conversation list: unread badge, muted icon, search.
+  - Thread: bubbles, read ticks, image messages, online status, composer.
+- Add **Chats** to the mobile bottom bar and **Messages** to the desktop sidebar (D1).
+
+### Phase 15 — Match Center (architecture decision needed first)
+Branch: `feature/redesign-15-match-center`
+- Choose a cricket data provider. This needs **IT/Security review and vendor approval**.
+- Keep the API key on the server only. Never put it in `REACT_APP_*`: those values are bundled into the client and visible to anyone.
+- Proxy and cache provider responses on the server to control cost and rate limits.
+- UI: score header, target chip, tabs Scorecard / Commentary / Playing XI / Stats, the desktop "Live Match" widget and the feed **Matches** tab.
+
+---
+
+## Final
+
+### Phase 16 — Auth screens to TypeScript
+Branch: `feature/redesign-16-auth-typescript`
+- Rebuild `/login`, `/signin` and `/signup` from scratch in TypeScript in `features/auth/` and `layouts/AuthLayout/`.
+  - Keep the current design (it was just redesigned in PR #3) and use the shared `Logo`.
+  - Reuse the existing auth API calls.
+- Rewrite `authSlice` in TS, including token verification, sign-in and sign-up with username **or** email.
+- **Delete:** `features/old/` entirely, plus `components/InputField.tsx` if nothing else uses it.
+- **Exit:** no `.js`/`.jsx` left in `src/`, and `"allowJs": false` is set.
+
+---
+
+## Cross-cutting rules (every phase)
+- Keep existing routes and Redux store keys working while old code still uses them.
+- Accessibility: icon-only buttons need `aria-label`, and tap targets must be at least 44px.
+- No secrets in the client. Confirm the Cloudinary upload preset is **unsigned with restricted formats and size**.
+- Mockup photos are for local development only (D6). Never commit them.
+- Known security issue in the old auth code, to be fixed in Phase 16: the JWT is kept in `localStorage`, where any injected script can read it. Present options (an httpOnly cookie needs server work) and get approval.
+- Housekeeping, kept out of these phases: `react-router-dom@6.0.0-beta.0` is a pre-release, and `react-scripts@4` needs the OpenSSL legacy workaround on Node 22.

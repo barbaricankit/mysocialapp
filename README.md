@@ -10,6 +10,71 @@ Key Features:
 - User can follow and unfollow other people.
 - User can see their own and other peoples profile.
 
+## Project structure
+
+> The UI is being redesigned and migrated to TypeScript phase by phase. See [`docs/REDESIGN_PLAN.md`](docs/REDESIGN_PLAN.md).
+> Old JavaScript code is parked in `client/src/features/old/` and deleted feature by feature as the new TypeScript screens replace it. The previous design is kept on the `old-design` branch.
+
+```
+client/src/
+├── index.tsx                  # entry: providers (Chakra, Redux, Router)
+├── app/
+│   ├── App.tsx
+│   ├── routes.tsx             # all route definitions
+│   ├── store.ts               # Redux store, RootState, AppDispatch
+│   └── hooks.ts               # typed useAppDispatch / useAppSelector
+├── theme/
+│   ├── index.ts               # extendTheme(): config (light by default) + global styles
+│   ├── foundations.ts         # brand palette, semantic colour tokens (light + dark), radii, shadows, fonts
+│   └── variants.ts            # style config for Chakra's Button/Input (objects, no JSX)
+├── layouts/
+│   ├── AuthLayout/            # login / sign-in / sign-up shell
+│   └── AppShell/              # mobile header + bottom bar, desktop sidebar + right rail
+├── components/                # shared React components (.tsx) used by 2+ features
+│   ├── Logo/
+│   ├── UserAvatar/
+│   ├── ScreenHeader/
+│   ├── Loader/
+│   └── InputField/
+├── features/                  # one folder per product feature
+│   ├── auth/
+│   ├── feed/
+│   ├── post/                  # post card, post detail, comments, like/bookmark
+│   ├── compose/
+│   ├── profile/
+│   ├── notifications/
+│   ├── users/                 # search, find friends, follow, followers/following
+│   └── old/                   # legacy JS, temporary: deleted as each feature is rebuilt
+├── lib/
+│   ├── http.ts                # axios instance: base URL + auth header
+│   └── useBreakpoint.ts       # mobile / tablet / desktop flags
+├── types/                     # shared domain types: User, Post... (created when first needed)
+└── test/
+    └── renderWithProviders.tsx
+```
+
+Every feature folder has the same shape:
+
+```
+features/<feature>/
+├── pages/                     # route-level screens
+├── components/                # used only by this feature
+├── <feature>Slice.ts          # Redux slice + thunks
+├── api.ts                     # server calls for this feature
+└── types.ts                   # types only this feature uses
+```
+
+Conventions:
+- **TypeScript only.** New code is written from scratch in TS. Only API calls are carried over from the old code, into a typed `api.ts`.
+- **TDD with React Testing Library:** test scenarios are agreed first, the tests are written and fail, then the code is built.
+- **Tests sit next to the code they test:** `Foo.tsx` + `Foo.test.tsx`.
+- Run `npm test` for the tests and `npx tsc --noEmit` for the type check.
+- Colours: use semantic tokens (`bg.canvas`, `bg.surface`, `text.secondary`, `accent`...), never hex values. Buttons: `variant="primary" | "secondary"`. Inputs: `variant="soft"`. Tabs: `variant="line" colorScheme="brand"`.
+- Code moves out of a feature into `components/` or `lib/` only when a second feature needs it.
+- Import libraries directly (`@chakra-ui/react`, `react-redux`). Do not re-export them through `index` barrels.
+
+## Screenshots (old design)
+
 Desktop View
 
 ![alt text](https://res.cloudinary.com/ankitneog/image/upload/v1627053572/Desktop_View_qbngd2.png)
