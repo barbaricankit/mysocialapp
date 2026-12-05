@@ -49,44 +49,50 @@ const CricketBall = () => (
 type LoaderProps = {
   // Matches the Redux slice status convention; renders only while 'loading'.
   status?: string
+  // Cover the whole window. Only where no app shell is shown yet (login screens, the saved-login check).
+  fullScreen?: boolean
 }
 
-// Portaled to <body> so no ancestor's stacking context (transform, z-index, sticky) can trap it.
-const Loader = ({ status }: LoaderProps) => {
+// In the app, the ball fills and centres in the area that is loading (a page's column, a tab panel),
+// so it never sits over the sidebar (Phase 6 CR2). Pages that want it centred in the remaining
+// height are flex columns.
+const INLINE_MIN_HEIGHT = '240px'
+
+const Loader = ({ status, fullScreen = false }: LoaderProps) => {
   if (status !== 'loading') return null
 
-  return (
-    <Portal>
-      <Flex
-        position="fixed"
-        inset={0}
-        zIndex={LOADER_Z_INDEX}
-        align="center"
-        justify="center"
-        pointerEvents="none"
-        role="status"
-        aria-label="Loading"
-        sx={{ '@media (prefers-reduced-motion: reduce)': { '& *': { animationDuration: '2.5s !important' } } }}
-      >
-        <Flex direction="column" align="center">
-          <Box animation={`${bounce} ${BOUNCE_MS}ms infinite`} transformOrigin="bottom center">
-            <Box lineHeight={0} animation={`${spin} ${BOUNCE_MS}ms linear infinite`}>
-              <CricketBall />
-            </Box>
+  const ball = (
+    <Flex
+      role="status"
+      aria-label="Loading"
+      align="center"
+      justify="center"
+      pointerEvents="none"
+      sx={{ '@media (prefers-reduced-motion: reduce)': { '& *': { animationDuration: '2.5s !important' } } }}
+      {...(fullScreen
+        ? { position: 'fixed', inset: 0, zIndex: LOADER_Z_INDEX }
+        : { flex: 1, w: '100%', minH: INLINE_MIN_HEIGHT })}
+    >
+      <Flex direction="column" align="center">
+        <Box animation={`${bounce} ${BOUNCE_MS}ms infinite`} transformOrigin="bottom center">
+          <Box lineHeight={0} animation={`${spin} ${BOUNCE_MS}ms linear infinite`}>
+            <CricketBall />
           </Box>
-          <Box
-            mt="4px"
-            w="32px"
-            h="6px"
-            borderRadius="full"
-            bg="gray.900"
-            filter="blur(2px)"
-            animation={`${shadow} ${BOUNCE_MS}ms ease-in-out infinite`}
-          />
-        </Flex>
+        </Box>
+        <Box
+          mt="4px"
+          w="32px"
+          h="6px"
+          borderRadius="full"
+          bg="gray.900"
+          filter="blur(2px)"
+          animation={`${shadow} ${BOUNCE_MS}ms ease-in-out infinite`}
+        />
       </Flex>
-    </Portal>
+    </Flex>
   )
+  // Portaled so no ancestor's stacking context (transform, z-index, sticky) can trap the overlay.
+  return fullScreen ? <Portal>{ball}</Portal> : ball
 }
 
 export default Loader

@@ -1,8 +1,10 @@
 import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit'
 import type { RootState } from 'app/store'
+import { userClickedLogOut, userUpdated } from 'features/old/auth/authSlice'
 import { toApiError } from 'lib/http'
 import { toggleId } from 'lib/toggleId'
 import type { Post } from 'types/post'
+import type { UpdatedUser } from 'types/user'
 import { getFeed } from './api'
 
 type FeedState = {
@@ -27,8 +29,6 @@ export const fetchFeed = createAsyncThunk<Post[], void, { state: RootState; reje
   },
 )
 
-type PostUserDetails = { firstname: string; lastname: string; email: string; bio: string }
-
 const feedSlice = createSlice({
   name: 'feed',
   initialState,
@@ -47,19 +47,12 @@ const feedSlice = createSlice({
       const post = state.feeds.find(({ _id }) => _id === payload.postId)
       if (post) post.comments += 1
     },
-    // TODO(Phase 6): dispatched by old/profile after editing the profile; it goes with that screen.
-    updatePostUserDetails: (state, { payload }: PayloadAction<{ userId: string; user: PostUserDetails }>) => {
-      const { firstname, lastname } = payload.user
-      state.feeds
-        .filter((post) => post.user._id === payload.userId)
-        // firstname/lastname too: the old post detail page still renders those fields.
-        .forEach((post) => Object.assign(post.user, { ...payload.user, fullname: `${firstname} ${lastname}` }))
-    },
   },
   extraReducers: (builder) => {
     builder
+      // Once loaded, a refresh shows no loader and a failed one no error: the posts stay (CR3).
       .addCase(fetchFeed.pending, (state) => {
-        state.status = 'loading'
+        if (state.status !== 'success') state.status = 'loading'
         state.error = ''
       })
       .addCase(fetchFeed.fulfilled, (state, { payload }) => {
@@ -67,11 +60,20 @@ const feedSlice = createSlice({
         state.feeds = payload
       })
       .addCase(fetchFeed.rejected, (state, { payload }) => {
+        if (state.status === 'success') return
         state.status = 'error'
         state.error = payload ?? FEED_FAILED
       })
+      // A saved profile renames its author's posts. The old auth slice is JS, so the payload is untyped.
+      .addCase(userUpdated, (state, action) => {
+        const { user } = action.payload as { user: UpdatedUser }
+        const theirPosts = state.feeds.filter((post) => post.user._id === user._id)
+        theirPosts.forEach((post) => (post.user.fullname = user.fullname))
+      })
+      // Logout resets only `auth`; the next user must not see this user's feed.
+      .addCase(userClickedLogOut, () => initialState)
   },
 })
 
-export const { togglePostLike, addNewFeed, updateCommentCountInFeeds, updatePostUserDetails } = feedSlice.actions
+export const { togglePostLike, addNewFeed, updateCommentCountInFeeds } = feedSlice.actions
 export default feedSlice.reducer

@@ -60,7 +60,6 @@ describe('App routes and auth guard', () => {
     ['/u1/notifications', 'Notifications page'],
     ['/ankit/followers', 'Followers page'],
     ['/ankit/following', 'Following page'],
-    ['/settings/profile', 'Edit Profile'], // the real page: it makes no request on open
   ])('renders the matching page for %s', (route, page) => {
     renderWithProviders(<App />, { route, preloadedState: loggedInState() })
 

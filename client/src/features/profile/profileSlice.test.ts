@@ -6,6 +6,7 @@ import { makePost } from 'test/makePost'
 import type { ProfileUser } from 'types/user'
 import {
   fetchBookmarks,
+  fetchMyProfile,
   fetchProfile,
   incrementCommentCount,
   toggleFollower,
@@ -65,6 +66,74 @@ describe('profile slice: fetchProfile (T31.1)', () => {
 
     expect(store.getState().profile.status).toBe('error')
     expect(store.getState().profile.error).not.toBe('')
+  })
+})
+
+describe('profile slice: fetchMyProfile, kept between visits (T31.7, Phase 6 CR3)', () => {
+  const ankit: ProfileUser = { _id: 'u1', username: 'ankit', fullname: 'Ankit Singhania', followers: [], following: [] }
+
+  test('first load: loading, then `mine` holds your user and posts', async () => {
+    const posts = [makePost({ _id: 'p1' })]
+    get.mockResolvedValue({ data: { success: true, user: ankit, posts } })
+    const store = makeStore(loggedInState())
+
+    const request = store.dispatch(fetchMyProfile('ankit'))
+    expect(store.getState().profile.mineStatus).toBe('loading')
+    await request
+
+    expect(get).toHaveBeenCalledWith('/profile/posts/ankit', auth)
+    expect(store.getState().profile).toMatchObject({ mineStatus: 'success', mine: { user: ankit, posts } })
+  })
+
+  test('a refresh keeps `mine` and its success status while waiting, and a failed refresh keeps both', async () => {
+    const mine = { user: ankit, posts: [makePost({ _id: 'p1' })] }
+    const store = makeStore({ ...loggedInState(), profile: { ...makeStore().getState().profile, mine, mineStatus: 'success' } })
+    get.mockRejectedValue(serverDown)
+
+    const request = store.dispatch(fetchMyProfile('ankit'))
+    expect(store.getState().profile).toMatchObject({ mine, mineStatus: 'success' })
+    await request
+
+    expect(store.getState().profile).toMatchObject({ mine, mineStatus: 'success' })
+  })
+
+  test('a first load that fails is an error', async () => {
+    get.mockRejectedValue(serverDown)
+    const store = makeStore(loggedInState())
+
+    await store.dispatch(fetchMyProfile('ankit'))
+
+    expect(store.getState().profile).toMatchObject({ mine: null, mineStatus: 'error', mineError: 'Server down' })
+  })
+
+  test('likes, comment counts and renames reach your stored posts too', () => {
+    const mine = { user: ankit, posts: [makePost({ _id: 'p1', user: ankit })] }
+    const store = makeStore({ ...loggedInState(), profile: { ...makeStore().getState().profile, mine, mineStatus: 'success' } })
+
+    store.dispatch(togglePostLike({ postId: 'p1', userId: 'u9' }))
+    store.dispatch(incrementCommentCount({ postId: 'p1' }))
+    store.dispatch(userUpdated({ user: { _id: 'u1', username: 'ankit', fullname: 'Mary Smith', bio: 'Hi' } }))
+
+    const kept = store.getState().profile.mine
+    expect(kept?.posts[0]).toMatchObject({ likes: ['u9'], comments: 1, user: { fullname: 'Mary Smith' } })
+    expect(kept?.user).toMatchObject({ fullname: 'Mary Smith', bio: 'Hi' })
+  })
+})
+
+describe('profile slice: bookmarks refresh (T31.8, Phase 6 CR3)', () => {
+  test('a refresh keeps the loaded bookmarks and status, even when it fails', async () => {
+    const bookmarks = [makePost({ _id: 'p9' })]
+    const store = makeStore({
+      ...loggedInState(),
+      profile: { ...makeStore().getState().profile, bookmarks, bookmarksStatus: 'success' },
+    })
+    get.mockRejectedValue(serverDown)
+
+    const request = store.dispatch(fetchBookmarks())
+    expect(store.getState().profile.bookmarksStatus).toBe('success')
+    await request
+
+    expect(store.getState().profile).toMatchObject({ bookmarks, bookmarksStatus: 'success' })
   })
 })
 

@@ -1,3 +1,4 @@
+import { userClickedLogOut } from 'features/old/auth/authSlice'
 import { makeStore, RootState } from 'app/store'
 import { http } from 'lib/http'
 import { loggedInState } from 'test/loggedInState'
@@ -142,5 +143,15 @@ describe('post slice: likes', () => {
 
     store.dispatch(togglePostLike({ postId: 'p1', userId: 'u1' }))
     expect(store.getState().post.post?.likes).toEqual([])
+  })
+})
+
+describe('post slice: log out (Phase 6 CR3)', () => {
+  test('userClickedLogOut empties it', () => {
+    const store = storeWithPost()
+
+    store.dispatch(userClickedLogOut())
+
+    expect(store.getState().post).toEqual(makeStore().getState().post)
   })
 })

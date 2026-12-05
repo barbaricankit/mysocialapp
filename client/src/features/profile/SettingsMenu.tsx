@@ -5,7 +5,7 @@ import { useAppDispatch } from 'app/hooks'
 import { userClickedLogOut } from 'features/old/auth/authSlice'
 import { MIN_TAP_TARGET } from 'theme/foundations'
 
-// ⚙ menu with the colour-mode toggle and Log out. Moves onto the profile page in Phase 6.
+// ⚙ menu with the colour-mode toggle and Log out. Shown only on your own profile (Phase 6 Q8).
 export const SettingsMenu = () => {
   const { colorMode, toggleColorMode } = useColorMode()
   const dispatch = useAppDispatch()

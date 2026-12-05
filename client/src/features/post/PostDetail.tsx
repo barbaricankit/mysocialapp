@@ -17,7 +17,8 @@ export const PostDetail = () => {
 
   return (
     <Flex direction="column" flex={1}>
-      <ScreenHeader title="Comments" action={post && <PostMenu post={post} />} />
+      {/* The page is the post: no visible title, only Back and ⋯ (Phase 6 CR4). */}
+      <ScreenHeader hiddenTitle="Post" action={post && <PostMenu post={post} />} />
       <Loader status={isLoading ? 'loading' : undefined} />
       {error && <ErrorMessage message={error} onRetry={retry} />}
       {post && (

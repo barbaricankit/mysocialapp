@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { Link, useLocation } from 'react-router-dom'
-import { AppRoutes } from 'app/routes'
+import App from 'app/App'
 import type { RootState } from 'app/store'
 import { http } from 'lib/http'
 import { loggedInState } from 'test/loggedInState'
@@ -9,7 +9,7 @@ import { renderWithProviders } from 'test/renderWithProviders'
 import type { Post } from 'types/post'
 import type { ProfileUser, User } from 'types/user'
 
-// The real routes and app shell, so tabs, redirects and the sidebar are exercised as in the app.
+// The real app (routes, shell, old login screen), so tabs, redirects and the sidebar run as in the app.
 // Only our server is faked (spies on the app's axios instance).
 
 const DESKTOP = 1280
@@ -57,7 +57,7 @@ const renderAt = (route: string, user: Partial<User> = {}) => {
   const authState = base.auth as RootState['auth']
   return renderWithProviders(
     <>
-      <AppRoutes />
+      <App />
       <Location />
       <Link to="/bob">Go to Bob</Link>
     </>,
@@ -95,11 +95,12 @@ describe('Profile page (T26)', () => {
 
     expect(await page().findByRole('heading', { name: 'Ankit Singhania' })).toBeInTheDocument()
     expect(profileCalls()).toEqual([['/profile/posts/ankit', auth]])
-    expect(page().getByText('@ankit')).toBeInTheDocument()
-    expect(page().getByText('Cricket fan')).toBeInTheDocument()
+    const header = within(page().getByRole('heading', { name: 'Ankit Singhania' }).parentElement as HTMLElement)
+    expect(header.getByText('@ankit')).toBeInTheDocument()
+    expect(header.getByText('Cricket fan')).toBeInTheDocument()
     expect(page().getByRole('link', { name: '3 Following' })).toHaveAttribute('href', '/@ankit/following')
     expect(page().getByRole('link', { name: '2 Followers' })).toHaveAttribute('href', '/@ankit/followers')
-    expect(page().getByRole('link', { name: 'Edit Profile' })).toHaveAttribute('href', '/settings/profile')
+    expect(page().getByRole('button', { name: 'Edit Profile' })).toBeInTheDocument()
     expect(page().getByRole('button', { name: 'Settings' })).toBeInTheDocument()
     expect(page().getByRole('tab', { name: 'Posts' })).toHaveAttribute('aria-selected', 'true')
     expect(page().getByRole('tab', { name: 'Bookmarks' })).toHaveAttribute('aria-selected', 'false')
@@ -115,7 +116,7 @@ describe('Profile page (T26)', () => {
 
     expect(await page().findByRole('heading', { name: 'Bob Jones' })).toBeInTheDocument()
     expect(page().getByRole('button', { name: 'Follow' })).toBeInTheDocument()
-    expect(page().queryByRole('link', { name: 'Edit Profile' })).not.toBeInTheDocument()
+    expect(page().queryByRole('button', { name: 'Edit Profile' })).not.toBeInTheDocument()
     expect(page().queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument()
     expect(page().queryByRole('tablist')).not.toBeInTheDocument()
     expect(page().getByText('Bob was here')).toBeInTheDocument()

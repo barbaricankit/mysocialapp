@@ -95,7 +95,7 @@ const AuthLayout = ({ title, subtitle, compact = false, children }) => {
       bgPos={mobileView ? `center -${MOBILE_BG_SHIFT}, center` : 'bottom center'}
       bgRepeat="no-repeat"
     >
-      <Loader status={status} />
+      <Loader status={status} fullScreen />
       {mobileView && compact ? (
         // logo on top, card pinned to the bottom; the batsman shows in whatever space is left between
         <Flex minH="100vh" direction="column" align="center" textAlign="center" px={6} pt={MOBILE_LOGO_TOP} pb={6}>

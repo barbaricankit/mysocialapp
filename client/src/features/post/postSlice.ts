@@ -1,5 +1,6 @@
 import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit'
 import type { RootState } from 'app/store'
+import { userClickedLogOut } from 'features/old/auth/authSlice'
 import { toApiError } from 'lib/http'
 import { toggleId } from 'lib/toggleId'
 import type { Comment } from 'types/comment'
@@ -119,6 +120,8 @@ const postSlice = createSlice({
         state.comments.unshift(payload)
         if (state.post?._id === meta.arg.postId) state.post.comments += 1
       })
+      // Logout resets only `auth`; the next user must not see this user's open post or comments.
+      .addCase(userClickedLogOut, () => initialState)
   },
 })
 

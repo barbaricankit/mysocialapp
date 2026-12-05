@@ -77,13 +77,6 @@ describe('AppShell on mobile', () => {
     expect(screen.queryByRole('banner')).not.toBeInTheDocument()
   })
 
-  test('the Edit Profile page is full-screen too (T9.8)', () => {
-    renderShell(MOBILE, '/settings/profile')
-
-    expect(screen.queryByRole('navigation', { name: 'Primary' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('banner')).not.toBeInTheDocument()
-  })
-
   test('the Create post page is full-screen too', () => {
     renderShell(MOBILE, '/compose/tweet')
 

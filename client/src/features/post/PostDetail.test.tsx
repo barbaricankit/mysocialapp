@@ -102,11 +102,15 @@ describe('Post detail: content and header', () => {
     expect(screen.getByRole('img', { name: 'stadium' })).toHaveAttribute('src', attachment.secure_url)
   })
 
-  test('the header shows "Comments", Back and the only "More options" menu, holding Bookmark', async () => {
+  // T34 (Phase 6 CR4): the page is the post, so the header has no title; a hidden heading names it.
+  test('the header has no title, only Back and the "More options" menu (holding Bookmark)', async () => {
     serve()
     renderDetail()
 
-    expect(screen.getByRole('heading', { name: 'Comments' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Comments' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Comments')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Post' })).toBeInTheDocument()
+    expect(commentsSection()).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'More options' })).toHaveLength(1)
 

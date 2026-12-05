@@ -34,5 +34,5 @@ export const RequireAuth = ({ children }: RequireAuthProps) => {
 
   if (token) return children
   if (!savedToken || !isVerifying) return <Navigate to="/login" replace />
-  return <Loader status="loading" />
+  return <Loader status="loading" fullScreen />
 }
