@@ -1,5 +1,21 @@
+/* The only global stylesheet. Component styles go in a co-located `<Component>.module.css`
+   (or Chakra style props); no other plain .css file is allowed. */
+/* TODO(Phase 16): drop these two imports when the old auth screens are deleted. */
 @import "./features/old/auth/auth.css";
 @import './features/old/auth/input_fields/input.css';
+
+body {
+  margin: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}
+
 hr {
   width: 100%;
 }

@@ -17,8 +17,8 @@ Update this table at each step. **Done = PR merged into `main`.**
 | **Part A — UI for features we already have** |||||
 | 1 | Design foundation | `feature/redesign-01-foundation` | ✅ Done | #4 | 2026-12-05 |
 | 2 | App shell and navigation | `feature/redesign-02-app-shell` | ✅ Done | #5 | 2026-12-05 |
-| 3 | Feed and post card | `feature/redesign-03-feed` | 🟦 In progress | | |
-| 4 | Post detail and comments | `feature/redesign-04-post-detail` | ⬜ Not started | | |
+| 3 | Feed and post card | `feature/redesign-03-feed` | ✅ Done | #6 | 2026-12-05 |
+| 4 | Post detail and comments | `feature/redesign-04-post-detail` | 🟦 In progress | | |
 | 5 | Create post | `feature/redesign-05-create-post` | ⬜ Not started | | |
 | 6 | Profile and Edit Profile | `feature/redesign-06-profile` | ⬜ Not started | | |
 | 7 | Notifications | `feature/redesign-07-notifications` | ⬜ Not started | | |
@@ -168,6 +168,15 @@ Business logic lives in custom hooks; components render JSX.
 - **Location:** a feature's hooks go in `features/<feature>/hooks/use<Thing>.ts`. A hook that a second feature needs moves to `lib/` (the same rule as components).
 - **Tests:** hooks are tested through the component that uses them (React Testing Library, by role and text). A hook gets its own test only when it is reused, or holds logic that is hard to reach through the UI.
 - **Refactoring keeps behaviour:** no changes to logic, API calls or UI, and the existing tests pass unchanged.
+
+### Styling
+> **Status: agreed 2026-12-05.**
+
+- Style with Chakra style props and theme tokens first.
+- If a component needs its own CSS file, it is a **CSS Module** next to it: `Foo.tsx` + `Foo.module.css`, imported as `import styles from './Foo.module.css'`.
+- **`src/App.css` is the only plain `.css` file** (global resets and body font). `index.css` was merged into it in Phase 4.
+- Enforced by ESLint (`no-restricted-imports` blocks `*.css` except `*.module.css` and `App.css` in `.ts`/`.tsx`).
+- The old plain CSS under `features/old/` (`tweet.css`, `auth.css`, `input.css`) is deleted with its screens (Phases 5 and 16), not converted.
 
 ### Tests
 - **Approach: TDD.** Each phase starts with a list of test scenarios. Once it is approved, the tests are written first and must fail before any code is built.
@@ -383,6 +392,49 @@ Branch: `feature/redesign-04-post-detail`
 - "You liked this post" confirmation chip.
 - Build `components/ScreenHeader` (back · title · action), moved here from Phase 1.
 - **Delete:** `features/old/posts/`.
+- **Exit:** opening a post, liking it and its comments, bookmarking and commenting behave as before.
+
+Mockup reference: Collage screens 8 (Comments) and 9 (Like). Page = screen 9's post on top, screen 8's comment list below it, one route (`/:username/status/:id`).
+
+#### Phase 4 open questions (*awaiting approval*)
+- **Q1 · Full-screen on mobile.** Screens 8 and 9 have no logo header and no bottom nav. The sticky comment input would otherwise sit on top of the bottom nav. **Proposal:** `MobileLayout` hides `MobileHeader` and `BottomNav` for paths in a `FULL_SCREEN_PATHS` list (`/:username/status/:id` now; Phase 5 adds `/compose/tweet`). The desktop sidebar stays.
+- **Q2 · Where the post comes from.** Old `PostPage` uses router state `page: 'feeds'` to pick the feed or the profile list, then falls back to `GET /posts/:id`. **Proposal:** look the id up in `feed.feeds`, then `profile.posts`, then fetch. No router state needed, so `PostCard`'s `FROM_FEED` state is dropped (T15.3 updated).
+- **Q3 · "You liked this post" chip** is shown for as long as the post is liked by you, not as a timed toast. It sits under the action row, with `role="status"` so screen readers hear it appear.
+- **Q4 · Comment rows: like only.** Screen 8 also shows a reply icon per comment. Nested replies need the backend: hidden until Phase 11 (Part A rule). No ⋯ on comments (edit/delete is Phase 11).
+- **Q5 · A failed comment keeps your text.** Old `Reply` clears the box and bumps the comment counts *before* the request, and never reports a failure. **Proposal:** clear the box and bump counts (feed, profile, this page) only on success. On failure, keep the text and show a toast.
+- **Q6 · Full date stays.** Old detail shows the full date and time ("Dec 3, 2026, 4:30 PM"). Screen 9 shows only "2h". **Proposal:** relative time in the author line (like the card), plus the full date under the text, using `toLocaleString`. No `moment`.
+- **Q7 · Header ⋯ holds the bookmark menu.** Screen 9's header has a ⋯. It reuses `PostMenu` (Bookmark / Remove bookmark), so the post body shows no second ⋯.
+- **Q8 · Old code still pointing at `old/posts`.** `old/utils/buttons` imports `userLikedComment` from the old post slice. After this phase nothing passes `isComment`, so that path is dead, but the import must still resolve. **Proposal:** repoint it to the new `features/post/postSlice.ts` (same payload shape). The folder goes in Phase 6.
+
+#### Phase 4 test scenarios (*awaiting approval*)
+HTTP mocked with `jest.mock('lib/http')`, as in Phase 3.
+
+**T16 · Post slice (`features/post/postSlice.ts`, store key `post`)**
+1. `fetchPost` calls `GET /posts/<id>` with the auth header. Pending → `loading`. `success: true` → `success`, `post` set. `success: false` → `error`. Rejected → `error`, message from `toApiError`.
+2. `fetchComments` calls `GET /comment/<postId>`. Fulfilled → `comments` replaced. Rejected → comments status `error`.
+3. `addComment` calls `POST /comment/<postId>` with `{ description }`. Fulfilled → the new comment is prepended, and the loaded `post`'s count goes up by 1 if it is that post. Rejected → comments unchanged.
+4. `toggleCommentLike` adds the user id to that comment's `likes`; a second call removes it. `togglePostLike` does the same for the loaded `post`.
+
+**T17 · `ScreenHeader` (`components/ScreenHeader`)**
+1. Shows the title as a heading and a "Back" button. Clicking Back returns to the previous page.
+2. Renders the `action` passed to it.
+
+**T18 · Post detail page (`/:username/status/:id`)**
+1. A post already in `feed.feeds` (or `profile.posts`) shows at once, with no `GET /posts` request.
+2. A post not in the store is fetched: a loading indicator, then the post. On error, the message and "Try again", which fetches again.
+3. Shows the author's name and @handle (linking to `/<username>`), the text (not a link), the image with alt text, and a `<time>` with the full date.
+4. The header shows "Comments", Back, and a "More options" menu with "Bookmark".
+5. Liking from this page flips `aria-pressed` and the count (shared `usePostLike`). "You liked this post" shows while liked and goes away when unliked.
+6. Comments are fetched on open and render one `article` each, in server order, with name, @handle, time, text and like count. No comments → "No comments yet". Error → message and "Try again".
+7. A comment's Like button: `aria-pressed`, the count flips at once, `POST /liked/comment/<id>`. On failure it is undone and a toast says "Couldn't like this comment".
+8. "Add a comment" + "Send": Send is disabled while the text is empty or only spaces. Send (or Enter) calls `POST /comment/<id>` with the trimmed text. On success the comment appears first, the box clears, and the post's count goes up in the feed. On failure the text stays and a toast says "Couldn't post your comment".
+
+**T9 · Mobile shell, added:**
+6. On `/<username>/status/<id>` there is no bottom nav and no logo header.
+
+**Updated:** `App.test.tsx` mocks the new page instead of `old/posts/PostPage`. T15.3 checks the link only, without router state (Q2).
+
+**Not covered by tests, checked manually:** sticky input above the keyboard on mobile, 44px tap targets, chip and comment row spacing, light and dark mode, Back from a deep link (no history) going to `/`.
 
 ### Phase 5 — Create post
 Branch: `feature/redesign-05-create-post`
