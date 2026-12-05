@@ -1,6 +1,6 @@
 import { Route, Routes } from 'react-router-dom'
+import { Feed } from 'features/feed/Feed'
 import { Login, SignIn, SignUp } from 'features/old/auth'
-import Feeds from 'features/old/feed/Feeds'
 import Notifications from 'features/old/notification/Notifications'
 import PostPage from 'features/old/posts/PostPage'
 import BookMarksPage from 'features/old/profile/BookMarksPage'
@@ -31,7 +31,7 @@ export const AppRoutes = () => (
         </RequireAuth>
       }
     >
-      <Route path="/" element={<Feeds bg="bg.canvas" />} />
+      <Route path="/" element={<Feed />} />
       <Route path="search" element={<SearchPage />} />
       <Route path="discoverpeople" element={<DiscoverPeople />} />
       <Route path="compose/tweet" element={<AddNewTweet />} />

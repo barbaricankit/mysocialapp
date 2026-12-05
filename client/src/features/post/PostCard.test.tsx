@@ -1,12 +1,13 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { Route, Routes, useLocation } from 'react-router-dom'
-import { makeStore, RootState } from 'app/store'
+import { AppStore, makeStore, RootState } from 'app/store'
 import { useAppSelector } from 'app/hooks'
 import { http } from 'lib/http'
 import { loggedInState } from 'test/loggedInState'
 import { makePost } from 'test/makePost'
 import { renderWithProviders } from 'test/renderWithProviders'
 import type { Post } from 'types/post'
+import type { User } from 'types/user'
 import { PostCard } from './PostCard'
 
 jest.mock('lib/http', () => ({ ...jest.requireActual('lib/http'), http: { get: jest.fn(), post: jest.fn() } }))
@@ -17,14 +18,20 @@ const auth = { headers: { Authorization: 'Bearer t0k3n' } }
 const FeedPost = () => <PostCard post={useAppSelector((s) => s.feed.feeds[0])} />
 const PostDetailStub = () => <p>detail from {(useLocation().state as { page?: string } | null)?.page}</p>
 
+// The old auth and profile slices are untyped JS (TS infers `user: {}`, `posts: never[]`); read them typed here.
+const currentUser = (store: AppStore) => store.getState().auth.user as User
+const profilePosts = (store: AppStore) => store.getState().profile.posts as Post[]
+
+// The post is in both the feed and the (old) profile slice, like a post of the user's own on their profile.
 const renderCard = (p: Post = makePost(), { bookmarks = [] as string[] } = {}) => {
   const base = loggedInState()
-  const fresh = makeStore().getState()
+  const auth = base.auth as RootState['auth']
+  const profilePost = { ...p, likes: [...p.likes] }
   const state: Partial<RootState> = {
     ...base,
-    auth: { ...base.auth, user: { ...(base.auth as any).user, bookmarks: [...bookmarks] } } as RootState['auth'], // eslint-disable-line @typescript-eslint/no-explicit-any -- old JS slice is untyped
+    auth: { ...auth, user: { ...(auth.user as User), bookmarks: [...bookmarks] } } as RootState['auth'],
     feed: { feeds: [p], status: 'success', error: '' },
-    profile: { ...fresh.profile, posts: [JSON.parse(JSON.stringify(p))], bookMarkStatus: 'success' },
+    profile: { ...makeStore().getState().profile, posts: [profilePost] as never[], bookMarkStatus: 'success' },
   }
   return renderWithProviders(
     <Routes>
@@ -89,7 +96,7 @@ describe('PostCard', () => {
     expect(likeButton()).toHaveAttribute('aria-pressed', 'true')
     expect(likeButton()).toHaveTextContent('2')
     expect(post).toHaveBeenCalledWith('/liked/post/p1', undefined, auth)
-    expect(store.getState().profile.posts[0].likes).toEqual(['u9', 'u1'])
+    expect(profilePosts(store)[0].likes).toEqual(['u9', 'u1'])
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1))
   })
 
@@ -101,7 +108,7 @@ describe('PostCard', () => {
 
     expect(await screen.findByText("Couldn't like this post")).toBeInTheDocument()
     expect(likeButton()).toHaveAttribute('aria-pressed', 'false')
-    expect(store.getState().profile.posts[0].likes).toEqual([])
+    expect(profilePosts(store)[0].likes).toEqual([])
   })
 
   test('bookmarking from the "More options" menu calls the API and refreshes the bookmarks list', async () => {
@@ -112,7 +119,7 @@ describe('PostCard', () => {
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Bookmark' }))
 
     expect(post).toHaveBeenCalledWith('/bookmarks/post/p1', undefined, auth)
-    expect(store.getState().auth.user.bookmarks).toEqual(['p1'])
+    expect(currentUser(store).bookmarks).toEqual(['p1'])
     await waitFor(() => expect(store.getState().profile.bookMarkStatus).toBe('idle'))
   })
 
@@ -132,7 +139,7 @@ describe('PostCard', () => {
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Bookmark' }))
 
     expect(await screen.findByText("Couldn't update bookmark")).toBeInTheDocument()
-    expect(store.getState().auth.user.bookmarks).toEqual([])
+    expect(currentUser(store).bookmarks).toEqual([])
   })
 })
 
@@ -141,8 +148,7 @@ describe('PostCard share', () => {
   const url = 'http://localhost/virat/status/p1'
 
   afterEach(() => {
-    delete nav.share
-    delete nav.clipboard
+    Object.assign(nav, { share: undefined, clipboard: undefined })
   })
 
   test('uses the native share sheet when available', async () => {

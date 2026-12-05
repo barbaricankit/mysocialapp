@@ -3,7 +3,7 @@ import { FiLogOut, FiMoon, FiSettings, FiSun } from 'react-icons/fi'
 import { useNavigate } from 'react-router-dom'
 import { useAppDispatch } from 'app/hooks'
 import { userClickedLogOut } from 'features/old/auth/authSlice'
-import { MIN_TAP_TARGET } from './constants'
+import { MIN_TAP_TARGET } from 'theme/foundations'
 
 // ⚙ menu with the colour-mode toggle and Log out. Moves onto the profile page in Phase 6.
 export const SettingsMenu = () => {

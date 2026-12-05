@@ -152,6 +152,23 @@ Rules:
 - Typed Redux hooks `useAppDispatch` / `useAppSelector` come from `app/hooks.ts`. New code never uses plain `useSelector`.
 - Once Phase 16 is done and no `.js`/`.jsx` files remain, set `"allowJs": false`.
 
+### Component logic (hooks)
+> **Status: agreed 2026-12-05.**
+
+Business logic lives in custom hooks; components render JSX.
+
+- **One hook = one logical responsibility**, not one function. Group logic that changes together (for example, a toggle together with its rollback and its error toast). Don't create a hook per state variable or per handler.
+- **Analyse first:** list the component's responsibilities, what depends on what, and which state is shared, before moving anything.
+- **Dependencies are explicit:** if one hook needs another's data, pass it in as an argument. Never duplicate state across hooks, and prefer derived values over extra state.
+- **Orchestrator hook (`use<Component>Logic`) only when a component composes two or more hooks** that depend on each other. It wires them together and returns only what the JSX needs. A component with one responsibility calls that hook directly: a pass-through wrapper adds a file and nothing else.
+- **The component keeps** UI-only conditionals (which state to render) and layout. Business rules, such as "is this post liked", "is the feed empty" or the optimistic update and rollback, go into the hook.
+- **Pure helpers stay plain functions** (for example `formatPostTime`), not hooks.
+- **Not every component needs a hook.** Presentational components (`FeedTabs`, `EmptyFeed`) stay as they are.
+- **No gratuitous `useEffect`, `useMemo` or `useCallback`:** add one only for a real reason (syncing with something outside React, a measured cost, a stable identity that a dependency array needs).
+- **Location:** a feature's hooks go in `features/<feature>/hooks/use<Thing>.ts`. A hook that a second feature needs moves to `lib/` (the same rule as components).
+- **Tests:** hooks are tested through the component that uses them (React Testing Library, by role and text). A hook gets its own test only when it is reused, or holds logic that is hard to reach through the UI.
+- **Refactoring keeps behaviour:** no changes to logic, API calls or UI, and the existing tests pass unchanged.
+
 ### Tests
 - **Approach: TDD.** Each phase starts with a list of test scenarios. Once it is approved, the tests are written first and must fail before any code is built.
 - **Tooling:** Jest 26 + **React Testing Library**, both already included through `react-scripts`. Query by role, label or text, the way a user finds things. Use `data-testid` only as a last resort.
