@@ -1,10 +1,10 @@
 import { fireEvent, screen } from '@testing-library/react'
-import { enteredUsername } from '../features/old/auth/authSlice'
-import { renderWithProviders } from '../test/renderWithProviders'
+import { enteredUsername } from 'features/old/auth/authSlice'
+import { renderWithProviders } from 'test/renderWithProviders'
 import { useAppDispatch, useAppSelector } from './hooks'
 import { makeStore } from './store'
 
-describe('store (T3)', () => {
+describe('Redux store', () => {
   test('exposes the same top-level keys as the old store', () => {
     expect(Object.keys(makeStore().getState()).sort()).toEqual(
       ['auth', 'feed', 'followers', 'following', 'notification', 'post', 'profile', 'tweet', 'user'].sort(),

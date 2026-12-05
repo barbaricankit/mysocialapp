@@ -1,10 +1,10 @@
 import { screen } from '@testing-library/react'
 import { Route, Routes } from 'react-router-dom'
-import { useAppSelector } from '../app/hooks'
-import { makeStore } from '../app/store'
+import { useAppSelector } from 'app/hooks'
+import { makeStore } from 'app/store'
 import { renderWithProviders } from './renderWithProviders'
 
-describe('renderWithProviders (T1)', () => {
+describe('renderWithProviders', () => {
   test('renders children inside Chakra, Redux and Router without errors', () => {
     renderWithProviders(<p>Hello CricoTweet</p>)
 

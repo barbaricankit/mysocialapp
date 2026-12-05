@@ -1,5 +1,5 @@
 import { act, screen } from '@testing-library/react'
-import { renderWithProviders } from '../../test/renderWithProviders'
+import { renderWithProviders } from 'test/renderWithProviders'
 import { UserAvatar } from './UserAvatar'
 
 // jsdom never loads images. This fake fires onload, or onerror for URLs containing "broken",
@@ -22,7 +22,7 @@ afterAll(() => {
 
 const flushImageLoad = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)))
 
-describe('UserAvatar (T7)', () => {
+describe('UserAvatar', () => {
   test('with a photo, shows an image whose alt text is the name', async () => {
     renderWithProviders(<UserAvatar name="Ankit Singhania" src="https://img.example.test/ankit.png" />)
 

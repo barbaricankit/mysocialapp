@@ -2,10 +2,9 @@ import FollowButton from './FollowButton'
 import { fetchUserToFollow, postFollowedUser } from './userSlice'
 import UsersToFollowDetails from './UsersToFollowDetails'
 import UsersToFollowHeader from './UserToFollowHeader'
-import SearchFloatingButton from './SearchFloatingButton'
 import { Loader, Error, useTheme } from '..'
 import { UserAvatar } from '../utils'
-import { UserName } from '../navigation'
+import UserName from '../utils/UserName'
 import { Input, Box, Button, useToast, Text, Heading } from '@chakra-ui/react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -41,7 +40,6 @@ export {
   Loader,
   Error,
   UsersToFollowHeader,
-  SearchFloatingButton,
   UserAvatar,
   UserName,
   userEnterSearchText,

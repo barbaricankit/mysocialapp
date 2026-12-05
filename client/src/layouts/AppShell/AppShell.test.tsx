@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { useLocation } from 'react-router-dom'
-import { makeStore } from '../../app/store'
-import { renderWithProviders } from '../../test/renderWithProviders'
+import { loggedInState } from 'test/loggedInState'
+import { renderWithProviders } from 'test/renderWithProviders'
 import { AppShell } from './AppShell'
 
 const MOBILE = 375
@@ -12,17 +12,12 @@ const Location = () => <p data-testid="location">{useLocation().pathname}</p>
 
 const renderShell = (width: number, route = '/') => {
   window.innerWidth = width
-  const auth = {
-    ...makeStore().getState().auth,
-    token: 't0k3n',
-    user: { _id: 'u1', username: 'ankit', fullname: 'Ankit Singhania' },
-  }
   return renderWithProviders(
     <>
       <AppShell />
       <Location />
     </>,
-    { route, preloadedState: { auth } },
+    { route, preloadedState: loggedInState() },
   )
 }
 
@@ -30,10 +25,10 @@ afterEach(() => {
   window.innerWidth = defaultWidth
 })
 
-describe('mobile shell (T9)', () => {
+describe('AppShell on mobile', () => {
   const bottomNav = () => screen.getByRole('navigation', { name: 'Primary' })
 
-  test('1. bottom nav has exactly Home, Search, Create post and Profile', () => {
+  test('bottom nav shows only Home, Search, Create post and Profile, in that order', () => {
     renderShell(MOBILE)
 
     const names = within(bottomNav())
@@ -42,7 +37,7 @@ describe('mobile shell (T9)', () => {
     expect(names).toEqual(['Home', 'Search', 'Create post', 'Profile'])
   })
 
-  test('2. bottom nav links point at the existing routes', () => {
+  test('bottom nav links point to the existing routes', () => {
     renderShell(MOBILE)
 
     const nav = within(bottomNav())
@@ -52,7 +47,7 @@ describe('mobile shell (T9)', () => {
     expect(nav.getByRole('link', { name: 'Profile' })).toHaveAttribute('href', '/ankit')
   })
 
-  test('3. the link for the current route is marked aria-current="page"', () => {
+  test('marks the link for the current route with aria-current="page"', () => {
     renderShell(MOBILE, '/search')
 
     const nav = within(bottomNav())
@@ -60,7 +55,7 @@ describe('mobile shell (T9)', () => {
     expect(nav.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current')
   })
 
-  test('4. top header shows logo, notifications link and avatar', () => {
+  test('header shows the logo, a notifications link and the user avatar', () => {
     renderShell(MOBILE)
 
     const header = within(screen.getByRole('banner'))
@@ -69,15 +64,15 @@ describe('mobile shell (T9)', () => {
     expect(header.getByText('AS')).toBeInTheDocument()
   })
 
-  test('5. no desktop sidebar', () => {
+  test('does not render the desktop sidebar', () => {
     renderShell(MOBILE)
 
     expect(screen.queryByRole('navigation', { name: 'Sidebar' })).not.toBeInTheDocument()
   })
 })
 
-describe('desktop shell (T10)', () => {
-  test('1. sidebar has Home, Notifications, Bookmarks, Profile and Create Post', () => {
+describe('AppShell on desktop', () => {
+  test('sidebar links to Home, Notifications, Bookmarks, Profile and Create Post', () => {
     renderShell(DESKTOP)
 
     const sidebar = within(screen.getByRole('navigation', { name: 'Sidebar' }))
@@ -88,7 +83,7 @@ describe('desktop shell (T10)', () => {
     expect(sidebar.getByRole('link', { name: 'Create Post' })).toHaveAttribute('href', '/compose/tweet')
   })
 
-  test('2. typing in the top search bar goes to /search with the text in the store', () => {
+  test('typing in the top search bar opens /search and saves the text in the store', () => {
     jest.useFakeTimers() // the search box debounces an API call; never let it fire
     const { store } = renderShell(DESKTOP)
 
@@ -99,37 +94,38 @@ describe('desktop shell (T10)', () => {
     jest.useRealTimers()
   })
 
-  test('3. no mobile bottom nav', () => {
+  test('does not render the mobile bottom nav', () => {
     renderShell(DESKTOP)
 
     expect(screen.queryByRole('navigation', { name: 'Primary' })).not.toBeInTheDocument()
   })
 })
 
-describe('settings menu (T11)', () => {
+describe('Settings menu', () => {
+  // Chakra animates the menu open, so items become visible asynchronously.
   const openSettings = () => fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
 
-  test('1. Settings opens a menu with Dark mode and Log out', () => {
+  test('opens with Dark mode and Log out options', async () => {
     renderShell(MOBILE)
     openSettings()
 
-    expect(screen.getByRole('menuitem', { name: 'Dark mode' })).toBeInTheDocument()
-    expect(screen.getByRole('menuitem', { name: 'Log out' })).toBeInTheDocument()
+    expect(await screen.findByRole('menuitem', { name: 'Dark mode' })).toBeInTheDocument()
+    expect(await screen.findByRole('menuitem', { name: 'Log out' })).toBeInTheDocument()
   })
 
-  test('2. Dark mode toggles the colour mode', () => {
+  test('Dark mode switches the app to dark, and the option then reads Light mode', async () => {
     renderShell(MOBILE)
     openSettings()
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Dark mode' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Dark mode' }))
     openSettings()
 
-    expect(screen.getByRole('menuitem', { name: 'Light mode' })).toBeInTheDocument()
+    expect(await screen.findByRole('menuitem', { name: 'Light mode' })).toBeInTheDocument()
   })
 
-  test('3. Log out clears the token and lands on /login', () => {
+  test('Log out clears the token and redirects to /login', async () => {
     const { store } = renderShell(MOBILE)
     openSettings()
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Log out' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Log out' }))
 
     expect(store.getState().auth.token).toBeNull()
     expect(screen.getByTestId('location')).toHaveTextContent('/login')

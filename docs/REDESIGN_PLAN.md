@@ -262,14 +262,14 @@ Branch: `feature/redesign-02-app-shell`
 - **Delete:** `features/old/view/`, `navigation/`, `header/`, `private/`, `theme-context/`. The old login screens stay in `features/old/auth/` and are routed from the new `app/routes.tsx` until Phase 16.
 - **Exit:** every existing route is reachable on mobile and desktop.
 
-#### Phase 2 open questions (*awaiting decision*)
+#### Phase 2 open questions (*decided 2026-12-05: all proposals approved*)
 - **Q1 · `theme-context/` cannot be deleted in this phase.** 20 old files that survive Phase 2 still call `useTheme()` (feed, posts, tweet, utils, user, and `auth/AuthLayout`). Proposal: keep it, and delete it in the phase that removes its last consumer (Phase 16, because of `AuthLayout`). The new shell does not use it. The shell switches layouts at Chakra's `md` breakpoint (768px), not the old 500px.
 - **Q2 · Unread dot and count badge need backend support.** Notifications carry no read or unread state, and the server source isn't in the repo. Options: (a) defer the badge until the backend exposes unread state, and ship the bell without it now; (b) client-side "last seen" timestamp in `localStorage`, compared with each notification's `createdAt`, if the server sends that field (unverified); (c) count all notifications, which is misleading. Proposal: (a).
 - **Q3 · The "More" sidebar item has no defined content.** Proposal: drop it, because the ⚙ settings menu already holds Logout and dark mode. This follows D1's "no dead tabs" rule.
 - **Q4 · Where the ⚙ menu lives before Phase 6.** The profile page is rebuilt in Phase 6. Proposal: for now, a ⚙ menu in the shell (mobile header, bottom of the desktop sidebar) holding Dark mode and Log out. Phase 6 moves it onto the profile page.
 - **Q5 · The old desktop right sidebar (search results and who-to-follow) goes away with `view/`.** Proposal: the desktop top search bar reuses the old `user/SearchBox` and, on input, navigates to `/search`, which already renders results. Who-to-follow returns in Phase 8 (Find Friends). `/discoverpeople` stays reachable from the Search page.
 
-#### Phase 2 test scenarios (*awaiting approval*)
+#### Phase 2 test scenarios (*approved 2026-12-05*)
 New guard: `RequireAuth`, which wraps an `element`. It replaces `PrivateRoute`, which relies on beta-only `<Routes>` child handling. Viewport is set through `window.innerWidth` (mobile 375px, desktop 1280px), which the Phase 1 `matchMedia` polyfill already honours.
 
 **T8 · Routes and auth guard (`app/routes.tsx`, `RequireAuth`)**

@@ -1,4 +1,6 @@
-import { useTheme, Box, Text, NavLink } from '.'
+import { Box, Text } from '@chakra-ui/react'
+import { NavLink } from 'react-router-dom'
+import { useTheme } from '../theme-context'
 
 const UserName = ({ size, user }) => {
   const { btnColor } = useTheme()

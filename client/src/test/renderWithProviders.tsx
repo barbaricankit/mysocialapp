@@ -3,8 +3,8 @@ import { render, RenderOptions } from '@testing-library/react'
 import { ReactElement, ReactNode } from 'react'
 import { Provider } from 'react-redux'
 import { MemoryRouter } from 'react-router-dom'
-import { makeStore, RootState } from '../app/store'
-import theme from '../theme'
+import { makeStore, RootState } from 'app/store'
+import theme from 'theme'
 
 type Options = Omit<RenderOptions, 'wrapper'> & {
   preloadedState?: Partial<RootState>

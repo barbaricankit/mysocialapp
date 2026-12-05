@@ -1,9 +1,9 @@
 import { useColorMode } from '@chakra-ui/react'
 import { screen } from '@testing-library/react'
-import { renderWithProviders } from '../test/renderWithProviders'
+import { renderWithProviders } from 'test/renderWithProviders'
 import theme from '.'
 
-describe('theme (T4)', () => {
+describe('Chakra theme', () => {
   test('every semantic colour token has a light and a dark value', () => {
     const tokens = Object.entries<{ default?: unknown; _dark?: unknown }>(theme.semanticTokens.colors)
 

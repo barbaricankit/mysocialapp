@@ -14,7 +14,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import moment from 'moment';
 import { PostDescription, PostFooter } from '../utils';
 import { getPost } from './postSlice';
-import { UserName } from '../navigation';
+import UserName from '../utils/UserName';
 import { UserAvatar } from '../utils/index';
 import { useState } from 'react';
 import { useTheme } from '../index';

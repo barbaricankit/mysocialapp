@@ -1,4 +1,6 @@
-import { NavLink, useTheme, Flex, Text } from '.'
+import { Flex, Text } from '@chakra-ui/react'
+import { NavLink } from 'react-router-dom'
+import { useTheme } from '../theme-context'
 
 const FollowersAndFollowing = ({ user }) => {
   const { btnColor } = useTheme()

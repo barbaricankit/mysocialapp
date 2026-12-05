@@ -1,4 +1,7 @@
-import { BookmarkPosts, useNavigate, BiArrowBack, Box, Flex, Text } from '.'
+import { Box, Flex, Text } from '@chakra-ui/react'
+import { BiArrowBack } from 'react-icons/bi'
+import { useNavigate } from 'react-router-dom'
+import BookmarkPosts from './BookmarkPosts'
 
 const BookMarksPage = () => {
   const navigate = useNavigate()
