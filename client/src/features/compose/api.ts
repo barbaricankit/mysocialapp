@@ -25,9 +25,11 @@ export const uploadImage = async (file: File): Promise<Attachment> => {
   if (!uploadUrl.startsWith('https://')) {
     throw new Error('REACT_APP_IMAGE_UPLOAD must be an absolute https:// URL (set it in client/.env, then restart)')
   }
+  const preset = process.env.REACT_APP_UPLOAD_PRESET ?? ''
+  if (!preset) throw new Error('REACT_APP_UPLOAD_PRESET is not set (set it in client/.env, then restart)')
   const form = new FormData()
   form.append('file', file)
-  form.append('upload_preset', process.env.REACT_APP_UPLOAD_PRESET ?? '')
+  form.append('upload_preset', preset)
   const { data } = await axios.post<CloudinaryUpload>(uploadUrl, form)
   if (!data.secure_url) throw new Error('Upload answered without an image URL')
   return { secure_url: data.secure_url, original_filename: data.original_filename }

@@ -60,6 +60,13 @@ describe('uploadImage (Cloudinary)', () => {
     expect(axiosPost).not.toHaveBeenCalled()
   })
 
+  test('refuses to upload when the upload preset is not set', async () => {
+    delete process.env.REACT_APP_UPLOAD_PRESET
+
+    await expect(uploadImage(file)).rejects.toThrow('REACT_APP_UPLOAD_PRESET')
+    expect(axiosPost).not.toHaveBeenCalled()
+  })
+
   test('fails when the answer has no secure_url', async () => {
     axiosPost.mockResolvedValue({ data: { error: { message: 'bad preset' } } })
 
