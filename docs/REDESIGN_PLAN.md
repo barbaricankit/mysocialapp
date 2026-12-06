@@ -990,6 +990,17 @@ Branch: `feature/redesign-08-search-friends`
 - **Delete:** `features/old/user/`, the rest of `features/old/utils/`, the old barrels and CSS.
 - **Exit:** the only thing left in `features/old/` is `auth/`.
 
+#### Phase 8 decisions carried in from Phase 7 (*decided 2026-12-06*)
+- **Search UX differs by width.** Today typing in the feed's top search box navigates to `/search`, which renders a *different* input, so the cursor is lost mid-word.
+  - **Desktop: a typeahead dropdown under the search box.** Typing stays on the current page; matching people appear in a list, and clicking a row (or Enter on the highlighted row) opens that profile. The last row is always **"Search for '<text>'"**, which opens `/search` with the text (the full results, and Phase 13's Posts tab).
+  - **Mobile: the full `/search` page**, reached from the bottom nav's Search tab. The bottom nav stays visible and there is **no app header** (`/search` joins `NO_HEADER_PATHS`, Phase 7 CR1). The search input is the page's top bar.
+  - **The dropdown is built in-house, no new dependency** (no `downshift` or similar). It must follow the ARIA combobox pattern: `role="combobox"` on the input with `aria-expanded` and `aria-controls`, `role="listbox"` / `role="option"` rows, `aria-activedescendant` for the highlighted row; ↑/↓ move, Enter opens, Escape closes and keeps the text, a click outside closes.
+- **Still to settle when Phase 8 starts:**
+  - Read `POST /user/searchedUser` on `backend`: how it matches, whether it limits results, and what user fields it returns (likely the same over-sharing as Phase 6 Q11 / Phase 7 Q9; add to B0 if so).
+  - Debounce about 300ms instead of the old 1000ms, and drop out-of-order answers (a slow reply for "vi" must not replace the results for "virat").
+  - How many rows the dropdown shows (proposal: 5, then the "Search for" row).
+  - Where the desktop box lives: today only on `/` (Phase 7 CR1); the right rail planned above may move it.
+
 ---
 
 ### Phase 9 — Background image
