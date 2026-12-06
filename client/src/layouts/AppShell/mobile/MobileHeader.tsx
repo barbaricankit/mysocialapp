@@ -31,7 +31,7 @@ export const MobileHeader = () => {
         {/* Unread dot is deferred until the server exposes read state (Phase 2, Q2). */}
         <IconButton
           as={NavLink}
-          to={`/${user._id}/notifications`}
+          to="/notifications"
           aria-label="Notifications"
           icon={<FiBell size={22} />}
           variant="plain"

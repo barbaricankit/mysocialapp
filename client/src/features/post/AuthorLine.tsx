@@ -1,7 +1,7 @@
 import { Box, Link, Text } from '@chakra-ui/react'
 import { Link as RouterLink } from 'react-router-dom'
 import type { User } from 'types/user'
-import { formatPostTime } from './formatPostTime'
+import { formatPostTime } from 'lib/formatPostTime'
 
 type AuthorLineProps = {
   user: Pick<User, 'username' | 'fullname'>

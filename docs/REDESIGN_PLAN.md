@@ -949,6 +949,37 @@ What the server does today was read on `backend` (`models/notification.model.js`
 - `formatPostTime.test.ts` moves with it to `lib/`.
 - T5.5 (every private path renders): `/:userId/notifications` becomes `/notifications`.
 
+#### Phase 7 build notes (2026-12-06)
+- **Files:** `features/notifications/` holds `Notifications.tsx` (page), `NotificationTabs.tsx` (All · Likes · Comments, filtered on the client, `isLazy`), `NotificationRow.tsx`, `notificationsSlice.ts`, `api.ts` and `hooks/useNotifications.ts`. The type is `types/notification.ts`.
+- **Row links:** each row is a Chakra `LinkBox`. A `LinkOverlay` on the post text makes the whole row open the post; on a follow row the overlay is the sentence and opens the follower's profile. The actor's name (a separate link) and "Follow back" sit above the overlay.
+- **Moved:** `FollowButton` to `components/FollowButton/` (new `label` and `size` props). `useFollow` now takes any `{ _id, username }`, not only a profile. `formatPostTime` (and its test) to `lib/`.
+- **Deleted:** `features/old/notification/`, the `notification` store key and the `/:userId/notifications` route.
+- **Tests caught two false passes while red:** `/notifications` matched `/:username`, so the profile loader satisfied T35.4 and the `App.test` row. Both now also check the request made.
+
+**Not covered by tests, checked manually:**
+- the row layout, thumbnail and "Follow back" pill at mobile, tablet and desktop widths
+- light and dark mode
+- the mockup's per-type icons (red heart on likes) are not built; every row shows the actor's avatar
+
+#### Phase 7 change requests (*approved 2026-12-06*)
+- **CR1 · The notifications page drops the shell's top bar** (requested 2026-12-06, after a browser check). This reverses Q6's "mobile keeps the shell".
+  - **Mobile:** no app header (logo, 🔔, avatar). The bottom nav stays, as in the mockup's Notifications screen. The page's own "Notifications" heading becomes the top bar and is sticky.
+  - **Desktop:** the "Find your friends" search bar shows **only on the feed (`/`)**, on every other page it is gone (decided 2026-12-06). The sidebar stays. Phase 8 puts search in the right rail.
+  - **Why it's safe here:** Phase 6 Q9 kept the header on the profile because removing it also removes the 🔔. On this page the 🔔 would only link to the page you're on.
+  - **How:** a new `NO_HEADER_PATHS = ['/notifications']` list beside `FULL_SCREEN_PATHS`. `MobileLayout` hides the header for both lists and the bottom nav only for `FULL_SCREEN_PATHS`. `DesktopLayout` shows the search bar only when the path is `/`.
+
+**T40 · Notifications without the top bar**
+| # | Given | When | Then |
+|---|---|---|---|
+| 1 | 375px | open `/notifications` | No logo header (`banner`). The bottom nav is shown |
+| 2 | 375px | open `/` | The logo header is shown (unchanged) |
+| 3 | 1280px | open `/notifications`, `/ankit`, `/virat/status/p1` | No "Find your friends" search box. The sidebar is shown |
+| 4 | 1280px | open `/` | The search box is shown (unchanged) |
+
+- **CR2 · Back is a chevron (`<`), not an arrow (`←`)** (decided 2026-12-06). `ScreenHeader` uses `FiChevronLeft` instead of `FiArrowLeft`; its label stays "Back". The old screens under `features/old/user/` keep their arrow until Phase 8 rebuilds them on `ScreenHeader`. Not covered by tests (the icon has no accessible difference), checked manually.
+
+**Replaced:** the T9 test "on `/notifications` the bell is the current page" (there is no bell on that page any more). The sidebar's Notifications link still shows as the current page (T10).
+
 ### Phase 8 — Find Friends and Search
 Branch: `feature/redesign-08-search-friends`
 - Find Friends: list with Follow pills and a subtitle.
@@ -1000,6 +1031,7 @@ Branch: `fix/backend-00-secrets` (from `backend`)
   - `GET /bookmarks` sends each author's bcrypt `password` hash. Exclude it on every `populate('user')`.
   - `GET /profile/:username` and `/profile/posts/:username` send any user's `email` and `bookmarks`. Return only public fields to other users, and the full user only to its owner.
   - Check every other route that returns users or populates them, for the same leak.
+  - `GET /notification` populates each actor's full user (email, bookmarks, followers, following), with only `password` removed (Phase 7 Q9).
 
 ### Phase B11 — Backend: social graph extensions
 Branch: `feature/backend-11-social-graph` (from `backend`)
@@ -1016,6 +1048,13 @@ Branch: `feature/backend-11-social-graph` (from `backend`)
   - **Username availability check** for Sign up (Phase 16): `GET /user/username-available?username=<name>` (public, no auth) returns `{ available: boolean }`. Usernames are compared case-insensitively and validated (allowed characters and length) first. It reveals only what public profile URLs already reveal, but it is unauthenticated, so rate-limit it per IP.
   - **Signup itself must still reject a taken username** with a 409 and a `message`. The check above can race with another signup, and today a duplicate only trips Mongo's unique index: the handler throws and the request hangs.
   - **Unknown username → 404** with a `message` on both profile routes (Q3), instead of a crash. Fix the error middleware's signature (`(err, req, res, next)`) and catch async errors.
+- **Owed by Phase 7 (Q1, Q2):**
+  - A like notifies the post's (or comment's) author, never the liker's followers, and never yourself.
+  - A follow creates `FOLLOWER_TYPE` for the person followed (not on unfollow).
+  - A comment stores its `comment` id and notifies by user id, never by comment id.
+  - Liking a comment stores the post's id plus the comment's id.
+  - `GET /notification` sorts newest first by `created_at` (it compares `createdAt` today, which doesn't exist).
+  - Then the UI adds the Follows tab, the quoted comment bubble and "liked your post" (Phase 11).
 
 ### Phase B12 — Backend: rich composer (and post validation from Phase 5)
 Branch: `feature/backend-12-rich-composer` (from `backend`)
