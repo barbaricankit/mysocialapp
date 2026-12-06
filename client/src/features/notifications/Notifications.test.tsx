@@ -263,7 +263,7 @@ describe('Follow row and "Follow back" (T37)', () => {
     await loaded()
     fireEvent.click(row(/Erin Gray/).getByRole('button', { name: 'Follow back' }))
 
-    expect(await screen.findByText("Couldn't follow @erin")).toBeInTheDocument()
+    expect(await screen.findByText("Couldn't follow erin")).toBeInTheDocument()
     expect(row(/Erin Gray/).getByRole('button', { name: 'Follow back' })).toHaveAttribute('aria-pressed', 'false')
   })
 

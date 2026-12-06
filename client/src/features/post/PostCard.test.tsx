@@ -43,7 +43,7 @@ describe('PostCard', () => {
     renderCard()
 
     expect(screen.getByRole('link', { name: 'Virat Kohli' })).toHaveAttribute('href', '/virat')
-    expect(screen.getByText('@virat')).toBeInTheDocument()
+    expect(screen.getByText('virat')).toBeInTheDocument()
     expect(screen.getByText('2h')).toBeInTheDocument()
     expect(screen.getByText('What a match!')).toBeInTheDocument()
   })

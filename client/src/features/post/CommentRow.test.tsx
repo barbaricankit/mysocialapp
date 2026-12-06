@@ -34,7 +34,7 @@ describe('CommentRow', () => {
     renderRow()
 
     expect(screen.getByRole('link', { name: 'Rohit Sharma' })).toHaveAttribute('href', '/rohit')
-    expect(screen.getByText('@rohit')).toBeInTheDocument()
+    expect(screen.getByText('rohit')).toBeInTheDocument()
     expect(screen.getByText('1h')).toBeInTheDocument()
     expect(screen.getByText('Absolutely!')).toBeInTheDocument()
     expect(likeButton()).toHaveTextContent('12')

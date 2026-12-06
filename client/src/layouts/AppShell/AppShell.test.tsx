@@ -1,5 +1,6 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { useLocation } from 'react-router-dom'
+import { http } from 'lib/http'
 import { loggedInState } from 'test/loggedInState'
 import { renderWithProviders } from 'test/renderWithProviders'
 import { AppShell } from './AppShell'
@@ -21,7 +22,13 @@ const renderShell = (width: number, route = '/') => {
   )
 }
 
+// The desktop rail asks for suggestions (Phase 8 Q3); hold every request so nothing reaches the network.
+beforeEach(() => {
+  jest.spyOn(http, 'get').mockReturnValue(new Promise(() => {}))
+})
+
 afterEach(() => {
+  jest.restoreAllMocks()
   window.innerWidth = defaultWidth
 })
 
@@ -64,12 +71,15 @@ describe('AppShell on mobile', () => {
     expect(header.getByText('AS')).toBeInTheDocument()
   })
 
-  test('T40.1 · /notifications has no app header, but keeps the bottom nav', () => {
-    renderShell(MOBILE, '/notifications')
+  test.each(['/notifications', '/search', '/discoverpeople', '/ankit/followers', '/ankit/following'])(
+    'T40.1 · %s has no app header, but keeps the bottom nav',
+    (route) => {
+      renderShell(MOBILE, route)
 
-    expect(screen.queryByRole('banner')).not.toBeInTheDocument()
-    expect(screen.getByRole('navigation', { name: 'Primary' })).toBeInTheDocument()
-  })
+      expect(screen.queryByRole('banner')).not.toBeInTheDocument()
+      expect(screen.getByRole('navigation', { name: 'Primary' })).toBeInTheDocument()
+    },
+  )
 
   test('T40.2 · the feed still has the app header', () => {
     renderShell(MOBILE, '/')
@@ -122,7 +132,7 @@ describe('AppShell on desktop', () => {
     (route) => {
       renderShell(DESKTOP, route)
 
-      expect(screen.queryByPlaceholderText(/find your friends/i)).not.toBeInTheDocument()
+      expect(screen.queryByRole('combobox', { name: 'Search people' })).not.toBeInTheDocument()
       expect(screen.getByRole('navigation', { name: 'Sidebar' })).toBeInTheDocument()
     },
   )
@@ -130,18 +140,7 @@ describe('AppShell on desktop', () => {
   test('T40.4 · the feed still has the top search bar', () => {
     renderShell(DESKTOP, '/')
 
-    expect(screen.getByPlaceholderText(/find your friends/i)).toBeInTheDocument()
-  })
-
-  test('typing in the top search bar opens /search and saves the text in the store', () => {
-    jest.useFakeTimers() // the search box debounces an API call; never let it fire
-    const { store } = renderShell(DESKTOP)
-
-    fireEvent.change(screen.getByPlaceholderText(/find your friends/i), { target: { value: 'virat' } })
-
-    expect(screen.getByTestId('location')).toHaveTextContent('/search')
-    expect(store.getState().user.searchedText).toBe('virat')
-    jest.useRealTimers()
+    expect(screen.getByRole('combobox', { name: 'Search people' })).toBeInTheDocument()
   })
 
   test('does not render the mobile bottom nav', () => {

@@ -48,7 +48,7 @@ client/src/
 │   │   └── hooks/             # useProfile, useBookmarks, useFollow, useEditProfile, useEditProfileDialog
 │   ├── notifications/         # /notifications: All · Likes · Comments tabs, Follow back; kept between visits
 │   │   └── hooks/             # useNotifications
-│   ├── users/                 # search, find friends, follow, followers/following
+│   ├── users/                 # search (desktop dropdown on /, /search page), Find Friends, Suggested for you, followers/following; local state only
 │   └── old/                   # legacy JS, temporary: deleted as each feature is rebuilt
 ├── lib/
 │   ├── http.ts                # axios instance: base URL + auth header
@@ -59,7 +59,8 @@ client/src/
 ├── types/                     # shared domain types (User, Post, Comment, Notification) + emoji-picker-react.d.ts
 └── test/
     ├── renderWithProviders.tsx
-    └── loggedInState.ts, makePost.ts, makeComment.ts, makeNotification.ts   # fixtures
+    ├── renderApp.tsx          # the real App at a route and screen width, with a location probe
+    └── loggedInState.ts, makePost.ts, makeComment.ts, makeNotification.ts, makePerson.ts   # fixtures
 ```
 
 Every feature folder has the same shape:
