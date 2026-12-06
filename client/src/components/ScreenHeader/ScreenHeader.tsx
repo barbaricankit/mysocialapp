@@ -1,6 +1,6 @@
 import { Flex, Heading, IconButton, VisuallyHidden } from '@chakra-ui/react'
 import { ReactNode } from 'react'
-import { FiArrowLeft } from 'react-icons/fi'
+import { FiChevronLeft } from 'react-icons/fi'
 import { useNavigate } from 'react-router-dom'
 import { MIN_TAP_TARGET } from 'theme/foundations'
 
@@ -38,7 +38,7 @@ export const ScreenHeader = ({ title, hiddenTitle, action }: ScreenHeaderProps) 
     >
       <IconButton
         aria-label="Back"
-        icon={<FiArrowLeft size={20} />}
+        icon={<FiChevronLeft size={24} />}
         onClick={goBack}
         variant="plain"
         color="text.primary"

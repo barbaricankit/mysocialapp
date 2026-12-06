@@ -978,6 +978,8 @@ What the server does today was read on `backend` (`models/notification.model.js`
 
 - **CR2 · Back is a chevron (`<`), not an arrow (`←`)** (decided 2026-12-06). `ScreenHeader` uses `FiChevronLeft` instead of `FiArrowLeft`; its label stays "Back". The old screens under `features/old/user/` keep their arrow until Phase 8 rebuilds them on `ScreenHeader`. Not covered by tests (the icon has no accessible difference), checked manually.
 
+**Built (2026-12-06):** `NO_HEADER_PATHS` in `layouts/AppShell/constants.ts`, the search bar check in `DesktopLayout` is `pathname === '/'`, the notifications heading is a sticky 56px bar, and `ScreenHeader` uses `FiChevronLeft`.
+
 **Replaced:** the T9 test "on `/notifications` the bell is the current page" (there is no bell on that page any more). The sidebar's Notifications link still shows as the current page (T10).
 
 ### Phase 8 — Find Friends and Search
