@@ -133,6 +133,7 @@ describe('Keep and refresh (T33)', () => {
 
     go('/ankit')
     await waitFor(() => expect(calls('/profile/posts/ankit')).toBe(2))
+    await new Promise((resolve) => setTimeout(resolve, 0)) // let the rejected refresh settle first
 
     expect(main().getByText('My first post')).toBeInTheDocument()
     expect(main().queryByText('Server down')).not.toBeInTheDocument()
