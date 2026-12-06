@@ -64,13 +64,17 @@ describe('AppShell on mobile', () => {
     expect(header.getByText('AS')).toBeInTheDocument()
   })
 
-  test('on /notifications the bell is the current page', () => {
+  test('T40.1 · /notifications has no app header, but keeps the bottom nav', () => {
     renderShell(MOBILE, '/notifications')
 
-    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Notifications' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    )
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Primary' })).toBeInTheDocument()
+  })
+
+  test('T40.2 · the feed still has the app header', () => {
+    renderShell(MOBILE, '/')
+
+    expect(screen.getByRole('banner')).toBeInTheDocument()
   })
 
   test('does not render the desktop sidebar', () => {
@@ -111,6 +115,22 @@ describe('AppShell on desktop', () => {
 
     const sidebar = within(screen.getByRole('navigation', { name: 'Sidebar' }))
     expect(sidebar.getByRole('link', { name: 'Notifications' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  test.each(['/notifications', '/ankit', '/virat/status/p1'])(
+    'T40.3 · %s has no top search bar, but keeps the sidebar',
+    (route) => {
+      renderShell(DESKTOP, route)
+
+      expect(screen.queryByPlaceholderText(/find your friends/i)).not.toBeInTheDocument()
+      expect(screen.getByRole('navigation', { name: 'Sidebar' })).toBeInTheDocument()
+    },
+  )
+
+  test('T40.4 · the feed still has the top search bar', () => {
+    renderShell(DESKTOP, '/')
+
+    expect(screen.getByPlaceholderText(/find your friends/i)).toBeInTheDocument()
   })
 
   test('typing in the top search bar opens /search and saves the text in the store', () => {
