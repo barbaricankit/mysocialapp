@@ -850,7 +850,7 @@ Branch: `feature/redesign-07-notifications`
 
 Mockup reference: UI Collage, screen 2 "Notifications".
 
-#### Phase 7 open questions (*Q1 and Q3 decided 2026-12-06; the rest awaiting approval with the scenarios*)
+#### Phase 7 open questions (*decided 2026-12-06*)
 Server fixes are deferred to a later backend phase (decided 2026-12-06). Phase 7 ships against today's server.
 What the server does today was read on `backend` (`models/notification.model.js`, `routes/notification.route.js`, `middleware/notification.js`, `liked.js`, `comment.js`, `post.js`, `routes/follow.route.js`).
 
@@ -889,7 +889,7 @@ What the server does today was read on `backend` (`models/notification.model.js`
 - **Q9 · ⚠️ Another data leak, for B0.** `GET /notification` populates each actor's full user document with only `password` removed: their `email`, `bookmarks`, `followers` and `following` lists go to whoever they notified. Added to B0's leak list. The new type reads only the fields it needs.
 - **Q10 · Deletes:** `features/old/notification/`, and its route, store key and the `App.test` stub.
 
-#### Phase 7 test scenarios (*awaiting approval*)
+#### Phase 7 test scenarios (*approved 2026-12-06*)
 - **Under test:** `features/notifications/Notifications.tsx` at `/notifications`, rendered through the real `App`.
 - **Mocks:** our server, with `jest.spyOn(http, 'get' | 'post')`. Nothing of ours is mocked.
 - **Data:** the logged-in user is Ankit (`u1`). Fixtures, deliberately out of order: Bob commented on Ankit's post `p1` (1h ago), Carol liked post `p2` with an image (2h), Dan posted `p3` (3h), Erin followed Ankit (4h, `FOLLOWER_TYPE`, which the server can't send yet).

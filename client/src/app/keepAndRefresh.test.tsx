@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { http } from 'lib/http'
 import { loggedInState } from 'test/loggedInState'
 import { makeComment } from 'test/makeComment'
+import { hoursAgo, makeNotification, notificationResponse } from 'test/makeNotification'
 import { makePost } from 'test/makePost'
 import { renderWithProviders } from 'test/renderWithProviders'
 import type { User } from 'types/user'
@@ -22,6 +23,12 @@ const ankitPost = makePost({ _id: 'p1', user: ankitAuthor, description: 'My firs
 const bobPost = makePost({ _id: 'p5', user: bobAuthor, description: 'Bob was here' })
 const savedPost = makePost({ _id: 'p9', description: 'A saved post' })
 const feedPost = makePost({ _id: 'p7', description: 'From the feed' })
+const oldNotification = makeNotification({ _id: 'n1', created_at: hoursAgo(3) })
+const newNotification = makeNotification({
+  _id: 'n2',
+  user: { _id: 'u3', username: 'carol', fullname: 'Carol White' },
+  created_at: hoursAgo(1),
+})
 
 type Answer = { data: unknown } | 'pending' | 'fail'
 const serverDown = { isAxiosError: true, response: { status: 500, data: { message: 'Server down' } } }
@@ -35,6 +42,7 @@ const defaults: Record<string, Answer> = {
   '/feeds': { data: { success: true, feeds: [feedPost] } },
   '/posts/p7': { data: { success: true, post: feedPost } },
   '/comment/p7': { data: { success: true, comments: [makeComment({ _id: 'c1', description: 'Nice one' })] } },
+  '/notification': notificationResponse([oldNotification]),
 }
 
 const reply = (url: string) => {
@@ -48,7 +56,7 @@ const reply = (url: string) => {
 // Links outside the app's own UI, standing in for the user moving around.
 const Nav = () => (
   <nav aria-label="Test links">
-    {['/', '/ankit', '/ankit/bookmarks', '/bob', '/virat/status/p7', '/search'].map((to) => (
+    {['/', '/ankit', '/ankit/bookmarks', '/bob', '/virat/status/p7', '/search', '/notifications'].map((to) => (
       <Link key={to} to={to}>
         {`Go to ${to}`}
       </Link>
@@ -219,5 +227,57 @@ describe('Keep and refresh (T33)', () => {
     expect(store.getState().feed).toEqual(initial.feed)
     expect(store.getState().post).toEqual(initial.post)
     expect(store.getState().profile).toEqual(initial.profile)
+  })
+})
+
+// T38 (Phase 7 Q7): notifications are kept between visits too.
+describe('Keep and refresh: notifications (T38)', () => {
+  // A row's full text, link included: the actor's name is its own link (T35.8), so findByText,
+  // which reads only an element's own text, can't match the sentence across it.
+  const notificationRows = () => within(main().getByRole('list', { name: 'Notifications' })).getAllByRole('listitem')
+  const expectRow = (text: RegExp) => expect(notificationRows().some((row) => text.test(row.textContent ?? ''))).toBe(true)
+  const bobsComment = /Bob Jones commented on your post/
+
+  test('1 · notifications show at once on return, refresh, and a new one appears first', async () => {
+    answers['/notification'] = [notificationResponse([oldNotification]), notificationResponse([oldNotification, newNotification])]
+    renderApp('/notifications')
+    await waitFor(() => expectRow(bobsComment))
+    go('/')
+    await main().findByText('From the feed')
+
+    go('/notifications')
+
+    expectRow(bobsComment)
+    expect(loader()).not.toBeInTheDocument()
+    expect(calls('/notification')).toBe(2)
+    await waitFor(() => expect(notificationRows()[0]).toHaveTextContent(/Carol White/))
+  })
+
+  test('2 · a failed background refresh keeps the notifications, with no error', async () => {
+    answers['/notification'] = [notificationResponse([oldNotification]), 'fail']
+    renderApp('/notifications')
+    await waitFor(() => expectRow(bobsComment))
+    go('/')
+    await main().findByText('From the feed')
+
+    go('/notifications')
+
+    await waitFor(() => expect(calls('/notification')).toBe(2))
+    await new Promise((resolve) => setTimeout(resolve, 0)) // let the rejected refresh settle first
+
+    expectRow(bobsComment)
+    expect(main().queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+  })
+
+  test('3 · log out clears the notifications', async () => {
+    const { store } = renderApp('/notifications')
+    await waitFor(() => expectRow(bobsComment))
+    go('/ankit')
+    await main().findByText('My first post')
+
+    fireEvent.click(main().getByRole('button', { name: 'Settings' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Log out' }))
+
+    expect(store.getState().notifications).toEqual(makeStore().getState().notifications)
   })
 })

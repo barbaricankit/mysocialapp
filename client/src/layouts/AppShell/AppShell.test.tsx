@@ -60,8 +60,17 @@ describe('AppShell on mobile', () => {
 
     const header = within(screen.getByRole('banner'))
     expect(header.getByText('CricoTweet')).toBeInTheDocument()
-    expect(header.getByRole('link', { name: 'Notifications' })).toHaveAttribute('href', '/u1/notifications')
+    expect(header.getByRole('link', { name: 'Notifications' })).toHaveAttribute('href', '/notifications')
     expect(header.getByText('AS')).toBeInTheDocument()
+  })
+
+  test('on /notifications the bell is the current page', () => {
+    renderShell(MOBILE, '/notifications')
+
+    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Notifications' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
   })
 
   test('does not render the desktop sidebar', () => {
@@ -91,10 +100,17 @@ describe('AppShell on desktop', () => {
 
     const sidebar = within(screen.getByRole('navigation', { name: 'Sidebar' }))
     expect(sidebar.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/')
-    expect(sidebar.getByRole('link', { name: 'Notifications' })).toHaveAttribute('href', '/u1/notifications')
+    expect(sidebar.getByRole('link', { name: 'Notifications' })).toHaveAttribute('href', '/notifications')
     expect(sidebar.getByRole('link', { name: 'Bookmarks' })).toHaveAttribute('href', '/ankit/bookmarks')
     expect(sidebar.getByRole('link', { name: 'Profile' })).toHaveAttribute('href', '/ankit')
     expect(sidebar.getByRole('link', { name: 'Create Post' })).toHaveAttribute('href', '/compose/tweet')
+  })
+
+  test("on /notifications the sidebar's Notifications link is the current page", () => {
+    renderShell(DESKTOP, '/notifications')
+
+    const sidebar = within(screen.getByRole('navigation', { name: 'Sidebar' }))
+    expect(sidebar.getByRole('link', { name: 'Notifications' })).toHaveAttribute('aria-current', 'page')
   })
 
   test('typing in the top search bar opens /search and saves the text in the store', () => {
