@@ -10,7 +10,6 @@ jest.mock('features/feed/Feed', () => ({ Feed: () => 'Feed page' }))
 jest.mock('features/old/user/SearchPage', () => ({ __esModule: true, default: () => 'Search page' }))
 jest.mock('features/old/user/DiscoverPeople', () => ({ __esModule: true, default: () => 'Discover page' }))
 jest.mock('features/post/PostDetail', () => ({ PostDetail: () => 'Post page' }))
-jest.mock('features/old/notification/Notifications', () => ({ __esModule: true, default: () => 'Notifications page' }))
 jest.mock('features/old/user/followers/Followers', () => ({ __esModule: true, default: () => 'Followers page' }))
 jest.mock('features/old/user/following/Following', () => ({ __esModule: true, default: () => 'Following page' }))
 
@@ -57,7 +56,6 @@ describe('App routes and auth guard', () => {
     ['/discoverpeople', 'Discover page'],
     ['/compose/tweet', 'Create a Post'], // the real page: it makes no request on open
     ['/ankit/status/p1', 'Post page'],
-    ['/u1/notifications', 'Notifications page'],
     ['/ankit/followers', 'Followers page'],
     ['/ankit/following', 'Following page'],
   ])('renders the matching page for %s', (route, page) => {
@@ -66,12 +64,17 @@ describe('App routes and auth guard', () => {
     expect(screen.getByText(page)).toBeInTheDocument()
   })
 
-  // The real profile page; its request is held so nothing reaches the network.
-  test.each(['/ankit', '/ankit/bookmarks'])('renders the profile page for %s', (route) => {
-    jest.spyOn(http, 'get').mockReturnValue(new Promise(() => {}))
+  // The real profile and notifications pages; their requests are held so nothing reaches the network.
+  test.each([
+    ['/ankit', '/profile/posts/ankit'],
+    ['/ankit/bookmarks', '/profile/posts/ankit'],
+    ['/notifications', '/notification'],
+  ])('renders the real page for %s', (route, request) => {
+    const get = jest.spyOn(http, 'get').mockReturnValue(new Promise(() => {}))
     renderWithProviders(<App />, { route, preloadedState: loggedInState() })
 
     expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument()
+    expect(get.mock.calls[0][0]).toBe(request)
     jest.restoreAllMocks()
   })
 })

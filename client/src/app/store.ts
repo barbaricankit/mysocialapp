@@ -2,9 +2,9 @@ import { combineReducers, configureStore } from '@reduxjs/toolkit'
 import composeReducer from 'features/compose/composeSlice'
 import authReducer from 'features/old/auth/authSlice'
 import feedReducer from 'features/feed/feedSlice'
+import notificationsReducer from 'features/notifications/notificationsSlice'
 import followerReducer from 'features/old/user/followers/followerSlice'
 import followingReducer from 'features/old/user/following/followingSlice'
-import notificationReducer from 'features/old/notification/notificationSlice'
 import postReducer from 'features/post/postSlice'
 import profileReducer from 'features/profile/profileSlice'
 import userReducer from 'features/old/user/userSlice'
@@ -14,7 +14,7 @@ const rootReducer = combineReducers({
   auth: authReducer,
   feed: feedReducer,
   compose: composeReducer,
-  notification: notificationReducer,
+  notifications: notificationsReducer,
   followers: followerReducer,
   following: followingReducer,
   profile: profileReducer,

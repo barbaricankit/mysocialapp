@@ -1,7 +1,7 @@
 import { Box, Button, Flex, Heading, HStack, Text } from '@chakra-ui/react'
 import { UserAvatar } from 'components/UserAvatar/UserAvatar'
 import type { ProfileUser } from 'types/user'
-import { FollowButton } from './FollowButton'
+import { FollowButton } from 'components/FollowButton/FollowButton'
 import { FollowCounts } from './FollowCounts'
 import { SettingsMenu } from './SettingsMenu'
 

@@ -4,3 +4,7 @@ export const ACTIVE_NAV_LINK_STYLE = { color: 'accent', fontWeight: 'bold' }
 // Pages that take the whole mobile screen: no app header and no bottom nav, because they have their
 // own header (Back · title · action).
 export const FULL_SCREEN_PATHS = ['/:username/status/:id', '/compose/tweet']
+
+// Pages with no mobile app header but with the bottom nav: their own title bar is the top bar
+// (Phase 7 CR1).
+export const NO_HEADER_PATHS = ['/notifications']

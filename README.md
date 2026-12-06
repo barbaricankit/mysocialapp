@@ -35,6 +35,7 @@ client/src/
 │   ├── UserAvatar/
 │   ├── ScreenHeader/          # Back · title · action bar for sub-pages
 │   ├── ErrorMessage/          # failed load: message + Try again
+│   ├── FollowButton/          # Follow / Following pill (profiles, "Follow back" in notifications)
 │   ├── Loader/
 │   └── InputField/
 ├── features/                  # one folder per product feature
@@ -43,20 +44,22 @@ client/src/
 │   ├── post/                  # post card, post detail, comments, like/bookmark
 │   ├── compose/               # Create post page: text (500 max), one image (Cloudinary), emoji; draft slice
 │   │   └── hooks/             # useDraft, useImageUpload, useSubmitPost, useCreatePostLogic
-│   ├── profile/               # profile page (Posts · Bookmarks tabs, Follow, ⚙ menu), Edit Profile dialog; profile slice
+│   ├── profile/               # profile page (Posts · Bookmarks tabs, ⚙ menu), Edit Profile dialog; profile slice
 │   │   └── hooks/             # useProfile, useBookmarks, useFollow, useEditProfile, useEditProfileDialog
-│   ├── notifications/
+│   ├── notifications/         # /notifications: All · Likes · Comments tabs, Follow back; kept between visits
+│   │   └── hooks/             # useNotifications
 │   ├── users/                 # search, find friends, follow, followers/following
 │   └── old/                   # legacy JS, temporary: deleted as each feature is rebuilt
 ├── lib/
 │   ├── http.ts                # axios instance: base URL + auth header
 │   ├── toggleId.ts            # add/remove an id in a list (likes, followers), for reducers
 │   ├── countChars.ts          # characters as people see them (post and bio counters)
+│   ├── formatPostTime.ts      # "3h" / "Dec 3" timestamps (posts, comments, notifications)
 │   └── useBreakpoint.ts       # mobile / tablet / desktop flags
-├── types/                     # shared domain types (User, Post, Comment) + emoji-picker-react.d.ts
+├── types/                     # shared domain types (User, Post, Comment, Notification) + emoji-picker-react.d.ts
 └── test/
     ├── renderWithProviders.tsx
-    └── loggedInState.ts, makePost.ts, makeComment.ts   # fixtures
+    └── loggedInState.ts, makePost.ts, makeComment.ts, makeNotification.ts   # fixtures
 ```
 
 Every feature folder has the same shape:

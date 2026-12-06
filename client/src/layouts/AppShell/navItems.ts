@@ -22,7 +22,7 @@ export const getBottomNavItems = (user: User): NavItem[] => [
 // Notifications count badge is deferred until the server exposes read state (Phase 2, Q2).
 export const getSidebarItems = (user: User): NavItem[] => [
   { to: '/', label: 'Home', icon: FiHome },
-  { to: `/${user._id}/notifications`, label: 'Notifications', icon: FiBell },
+  { to: '/notifications', label: 'Notifications', icon: FiBell },
   { to: `/${user.username}/bookmarks`, label: 'Bookmarks', icon: FiBookmark },
   { to: `/${user.username}`, label: 'Profile', icon: FiUser },
 ]

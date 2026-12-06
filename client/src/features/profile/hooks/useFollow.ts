@@ -3,11 +3,14 @@ import { useAppDispatch, useAppSelector, useCurrentUser } from 'app/hooks'
 import { updateUserFollowing } from 'features/old/auth/authSlice'
 import { followUser } from 'features/profile/api'
 import { toggleFollower } from 'features/profile/profileSlice'
-import type { ProfileUser } from 'types/user'
+import type { User } from 'types/user'
 
-// Follow state for one profile. Optimistic: your following list and their follower count change at
-// once, and both go back if the request fails (Phase 6 Q7).
-export const useFollow = (profile: ProfileUser) => {
+// Anyone who can be followed: a profile, or the person behind a notification.
+export type Followable = Pick<User, '_id' | 'username'>
+
+// Follow state for one user. Optimistic: your following list and, if their profile is the one
+// stored, their follower count change at once, and both go back if the request fails (Phase 6 Q7).
+export const useFollow = (profile: Followable) => {
   const dispatch = useAppDispatch()
   const toast = useToast()
   const me = useCurrentUser()

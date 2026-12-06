@@ -1,4 +1,4 @@
-import { formatPostTime } from './formatPostTime'
+import { formatPostTime } from 'lib/formatPostTime'
 
 const now = new Date('2026-12-05T12:00:00')
 const ago = (ms: number) => new Date(now.getTime() - ms).toISOString()
