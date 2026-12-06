@@ -20,8 +20,8 @@ Update this table at each step. **Done = PR merged into `main`.**
 | 3 | Feed and post card | `feature/redesign-03-feed` | ✅ Done | #6 | 2026-12-05 |
 | 4 | Post detail and comments | `feature/redesign-04-post-detail` | ✅ Done | #7 | 2026-12-05 |
 | 5 | Create post | `feature/redesign-05-create-post` | ✅ Done | #8 | 2026-12-05 |
-| 6 | Profile and Edit Profile | `feature/redesign-06-profile` | 🟦 In progress | | |
-| 7 | Notifications | `feature/redesign-07-notifications` | ⬜ Not started | | |
+| 6 | Profile and Edit Profile | `feature/redesign-06-profile` | ✅ Done | #9 | 2026-12-06 |
+| 7 | Notifications | `feature/redesign-07-notifications` | 🟦 In progress | | |
 | 8 | Find Friends and Search | `feature/redesign-08-search-friends` | ⬜ Not started | | |
 | 9 | Background image | `feature/redesign-09-background` | ⬜ Not started | | |
 | 10 | Performance: dynamic imports | `feature/redesign-10-performance` | ⬜ Not started | | |
@@ -847,6 +847,107 @@ Branch: `feature/redesign-07-notifications`
 - Row designs per type: post thumbnail for likes, quoted comment bubble, and a "Follow back" pill that reuses `FollowButton`.
 - **Kept between visits** (Phase 6 CR3): stored notifications show at once, and a refresh runs in the background.
 - **Delete:** `features/old/notification/`.
+
+Mockup reference: UI Collage, screen 2 "Notifications".
+
+#### Phase 7 open questions (*Q1 and Q3 decided 2026-12-06; the rest awaiting approval with the scenarios*)
+Server fixes are deferred to a later backend phase (decided 2026-12-06). Phase 7 ships against today's server.
+What the server does today was read on `backend` (`models/notification.model.js`, `routes/notification.route.js`, `middleware/notification.js`, `liked.js`, `comment.js`, `post.js`, `routes/follow.route.js`).
+
+- **Q1 · ⚠️ The server notifies the wrong people, and never for follows.** ✅ *Decided 2026-12-06: build the follow row now; hide the Follows tab.* Three of the four row designs in the mockup can't be built truthfully today:
+  | Type | Who the server notifies | What that means for the mockup |
+  |---|---|---|
+  | `LIKED_TYPE` | **The liker's followers**, not the post's author (`likeNotification`: `notifiedUserIds = user.followers`) | "Rohit liked **your** post" would be false. You get "Rohit liked a post", and the post may be anyone's. Liking a **comment** stores the comment's id in `post`, so `post` comes back `null` |
+  | `COMMENT_TYPE` | The post's author (correct). It also writes junk records keyed by comment ids, which no real user reads | No `comment` id is stored, so the quoted comment bubble has no text to show |
+  | `FOLLOWER_TYPE` | **Never created.** `POST /follow` adds no notification | The Follows tab would always be empty, and "Follow back" would never appear |
+  | `POST_TYPE` | The poster's followers | Not in the mockup. "Rohit posted" with a snippet |
+
+  **Proposal (Part A rule: nothing the server can't back is shown):**
+  - Each row says only what is true: "**Rohit** liked a post", "**Rohit** commented on your post", "**Rohit** posted", "**Rohit** started following you".
+  - The like, comment and post rows show the post's text (2 lines) and its image as a thumbnail, as on the mockup's like row. The comment row has no quoted bubble.
+  - The follow row is built, with "Follow back", although the server sends none yet. The client has to handle every value in the enum anyway, it is one branch, and it lights up with no UI change once B11 creates them.
+  - **Tabs: All · Likes · Comments.** Follows is hidden until B11 sends follow notifications. Post rows appear only under All.
+  - **B11 gets an "Owed by Phase 7" list:** a like notifies the post's (or comment's) author, never yourself. A follow creates `FOLLOWER_TYPE` (not on unfollow). A comment stores its `comment` id and notifies by user id, never by comment id. Liking a comment stores the post's id plus the comment's id. With those, Phase 11 adds the Follows tab, the quoted bubble and "liked your post".
+- **Q2 · Response shape and order.**
+  - `GET /notification` answers `{ success, notifications: { notifications: [...] } }`, or `notifications: null` when you've never had one. `null` shows "No notifications yet".
+  - **The server's sort does nothing:** it compares `createdAt`, but the field is `created_at`, so the list arrives oldest first. The client sorts newest first by `created_at`. Fixing the server sort is added to B11.
+  - Each row has `user` (populated, password removed) and `post` (populated or `null`). A row with a `null` post (deleted, or a comment like) shows no snippet and is not a link.
+- **Q3 · The route becomes `/notifications`.** ✅ *Decided 2026-12-06, no redirect.* Today it is `/:userId/notifications`, but the server reads the user from the token, so the id in the URL is never used (`/anyone/notifications` shows *your* notifications). The 🔔 and the sidebar link change with it. No redirect from the old path: it holds a database id, so nobody has it bookmarked. Side effect, as with `/search`: a user whose username is `notifications` can't be reached at `/notifications`.
+- **Q4 · Where a row goes.**
+  - Like, comment and post rows open the post page. The old code built the link from the *actor's* username, which is wrong for a comment on your own post. `PostDetail` reads only `:id`, so the link uses the post's author when it is known (comment rows: you). Like and post rows have only the author's id, so they use the actor's username, which the page ignores anyway.
+  - Follow rows open the follower's profile.
+  - The actor's name links to their profile, as `AuthorLine` does.
+- **Q5 · "Follow back".** `FollowButton` moves from `features/profile/` to `components/FollowButton/` as planned, and gains an optional `label` ("Follow back" instead of "Follow"). It keeps the Phase 6 behaviour (optimistic, undone with a toast on failure). Once you follow, it reads "Following".
+- **Q6 · Layout.**
+  - **Mobile keeps the shell** (header with 🔔, and the bottom nav), as on the profile. A level-1 "Notifications" heading tops the page. No Back: it's a top-level destination, like Profile. The mockup's ⚙ is skipped, because settings live on your profile (Phase 6 Q8).
+  - The 🔔 (mobile) and the sidebar's Notifications link show as the current page here.
+  - Time is "1h" style, reusing `formatPostTime`. Since it's shared now, it moves from `features/post/` to `lib/`.
+- **Q7 · Store.** A new `features/notifications/notificationsSlice.ts` replaces the old one, under the key `notifications` (was `notification`).
+  - **Kept between visits** (Phase 6 CR3): the first visit shows the loader, later visits show the stored list at once and refresh quietly, and a failed refresh keeps the list with no error.
+  - **Cleared on log out**, like `feed` and `profile`.
+- **Q8 · No unread badge yet.** `POST /notification/read` is a stub that changes nothing, and `isRead` is never set. The badge stays deferred to B11 (Phase 2 Q2).
+- **Q9 · ⚠️ Another data leak, for B0.** `GET /notification` populates each actor's full user document with only `password` removed: their `email`, `bookmarks`, `followers` and `following` lists go to whoever they notified. Added to B0's leak list. The new type reads only the fields it needs.
+- **Q10 · Deletes:** `features/old/notification/`, and its route, store key and the `App.test` stub.
+
+#### Phase 7 test scenarios (*awaiting approval*)
+- **Under test:** `features/notifications/Notifications.tsx` at `/notifications`, rendered through the real `App`.
+- **Mocks:** our server, with `jest.spyOn(http, 'get' | 'post')`. Nothing of ours is mocked.
+- **Data:** the logged-in user is Ankit (`u1`). Fixtures, deliberately out of order: Bob commented on Ankit's post `p1` (1h ago), Carol liked post `p2` with an image (2h), Dan posted `p3` (3h), Erin followed Ankit (4h, `FOLLOWER_TYPE`, which the server can't send yet).
+
+**T35 · Notifications page (`/notifications`)**
+| # | Given | When | Then |
+|---|---|---|---|
+| 1 | the four fixtures | opened | One `GET /notification`. Heading "Notifications". Rows newest first: "Bob commented on your post", "Carol liked a post", "Dan posted", "Erin started following you", each with its time ("1h"…) |
+| 2 | — | — | Carol's row shows `p2`'s text and its image. Bob's row shows `p1`'s text and no quoted comment |
+| 3 | `notifications: null` | opened | "No notifications yet" |
+| 4 | the request is pending | — | A loading status inside `main` |
+| 5 | the request fails | click "Try again" | An error with "Try again", which requests again |
+| 6 | — | click Bob's row | It lands on the post page for `p1` |
+| 7 | a like row whose `post` is `null` | opened | "… liked a post", with no snippet and no link to a post |
+| 8 | — | click "Bob" | It lands on `/bob` |
+
+**T36 · Filter tabs**
+| # | Given | When | Then |
+|---|---|---|---|
+| 1 | — | opened | Tabs "All" (selected), "Likes", "Comments". No "Follows" tab |
+| 2 | — | click "Likes" | Only Carol's row. No new request |
+| 3 | — | click "Comments" | Only Bob's row |
+| 4 | no comment notifications | click "Comments" | "No comments yet" |
+
+**T37 · Follow row and "Follow back"**
+| # | Given | When | Then |
+|---|---|---|---|
+| 1 | not following Erin | — | Erin's row has a "Follow back" button |
+| 2 | — | click "Follow back" | It reads "Following" (`aria-pressed="true"`), and `POST /follow` with `{ followId: <Erin's id> }` |
+| 3 | the request fails | click "Follow back" | It reads "Follow back" again, and a toast says "Couldn't follow @erin" |
+| 4 | already following Erin | — | The button reads "Following" |
+| 5 | — | click Erin's row (not the button) | It lands on `/erin` |
+
+**T38 · Keep and refresh, added to `keepAndRefresh.test.tsx`**
+| # | Given | When | Then |
+|---|---|---|---|
+| 1 | notifications loaded, then `/` opened | come back | The rows show at once with no "Loading", `GET /notification` is called again, and a new row from its answer appears first |
+| 2 | the same | come back, the refresh fails | The rows stay, with no error and no "Try again" |
+| 3 | notifications loaded | log out | `notifications` is back to its initial state |
+
+**T39 · `notificationsSlice`**
+| # | Then |
+|---|---|
+| 1 | `fetchNotifications` pending → loading. Fulfilled → the list, newest first by `created_at`. `notifications: null` → `[]`. Rejected, or `success: false` → error |
+| 2 | Pending while it already has a list → stays `success` (quiet refresh). A failed quiet refresh keeps the list and stays `success` |
+| 3 | `userClickedLogOut` → the initial state |
+
+**Shell, changed:**
+- T9.4 / T10.1: the 🔔 and the sidebar's Notifications link go to `/notifications`.
+- T9 added: 375px, on `/notifications`, the 🔔 is the current page (`aria-current="page"`).
+- T10 added: 1280px, on `/notifications`, the sidebar's Notifications link is the current page.
+
+**Updated existing tests:**
+- T3.1: the store key `notification` becomes `notifications`.
+- `App.test.tsx`: the `/u1/notifications` stub row becomes the real page at `/notifications`.
+- `Profile.test.tsx` T28 keeps passing with `FollowButton` moved.
+- `formatPostTime.test.ts` moves with it to `lib/`.
+- T5.5 (every private path renders): `/:userId/notifications` becomes `/notifications`.
 
 ### Phase 8 — Find Friends and Search
 Branch: `feature/redesign-08-search-friends`
