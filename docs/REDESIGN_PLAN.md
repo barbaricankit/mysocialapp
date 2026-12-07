@@ -629,7 +629,7 @@ What the server does today was read on `backend` (`routes/profile.route.js`, `bo
   - **Beside the avatar:** the Edit Profile (or Follow) pill and ⚙.
   - **Below:** the name, @handle and bio, then "N Following · N Followers". The mockup shows no posts count.
   - **Counts link to the old follower screens:** `/@<username>/following` and `/followers`. Those screens expect the `@` until Phase 8.
-  - **Mobile shell kept:** the profile page keeps the header and the bottom nav. The mockup shows no app header there, but removing it would also remove the 🔔.
+  - **Mobile shell kept:** the profile page keeps the header and the bottom nav. The mockup shows no app header there, but removing it would also remove the 🔔. *Reversed by Phase 8 CR5 (2026-12-07): no header on profile pages.*
   - **Edit Profile page:**
     - Full-screen: `/settings/profile` joins `FULL_SCREEN_PATHS`.
     - `ScreenHeader` titled "Edit Profile", to match the button that opens it.
@@ -1135,6 +1135,7 @@ What the server does today was read on `backend` (`routes/user.route.js`, `follo
 - **CR2 · Back over the profile cover** (requested 2026-12-06). Opened from the bottom nav or the sidebar, a profile is a top-level page and has no Back. Opened any other way (a post, search, a follow list, a typed URL), a round dark Back sits over the banner's top-left corner. It goes back, or home when there's no previous page (the same rule as `ScreenHeader`, now in `lib/useGoBack.ts`). How: nav links pass `FROM_NAV_STATE` as router state, and switching profile tabs keeps it.
 - **CR3 · Profile stays the current nav item on your own profile pages** (requested 2026-12-06). Before, only `/<you>` lit it. Now `/<you>/followers` and `/following` do too, and on mobile (no Bookmarks item) `/<you>/bookmarks` as well. On desktop the bookmarks page lights only Bookmarks, so there's one current item. How: `NavItem.alsoCurrentOn`, read by `layouts/AppShell/useNavLink.ts`.
 - **CR4 · The dropdown has no padding above its first row or below its last** (requested 2026-12-06). The highlighted row now touches the rounded edge, which is clipped (`overflow: hidden`). Checked manually.
+- **CR5 · No mobile app header on profile pages** (requested 2026-12-07). This reverses Phase 6 Q9's "mobile shell kept". The cover is now the top of the page, as in mockup screens 4 and 5, with CR2's Back over it. The bottom nav stays. Accepted cost: on a profile there's no 🔔, so Notifications is two taps away (Home, then 🔔). Moving Notifications into the bottom nav would mean revisiting D1. How: `/:username` and `/:username/bookmarks` join `NO_HEADER_PATHS`. T9.9 ("the mobile header has no Settings") now renders on `/`.
 
 **T46 · Back on the profile cover** (`ProfileNavigation.test.tsx`)
 | # | Given | When | Then |
@@ -1152,6 +1153,12 @@ What the server does today was read on `backend` (`routes/user.route.js`, `follo
 | 2 | 1280px on `/ankit`, `/ankit/followers`, `/ankit/following` | The sidebar's Profile is the current page |
 | 3 | 1280px on `/ankit/bookmarks` | Only Bookmarks is current |
 | 4 | `/bob`, `/bob/followers` | Profile is not current |
+
+**T48 · No app header on profile pages (mobile)**
+| # | Given | Then |
+|---|---|---|
+| 1 | 375px on `/ankit`, `/ankit/bookmarks`, `/bob` | No app header (`banner`). The bottom nav is shown |
+| 2 | 375px on `/` | The app header is shown (unchanged) |
 
 #### Phase 8 build notes (2026-12-06)
 - **Files:** `features/users/` holds `SearchBox.tsx` (desktop combobox) with `SearchOption.tsx` and `PersonLabel.tsx`, `SearchPage.tsx`, `FindFriends.tsx`, `FollowList.tsx` with `FollowTabs.tsx`, `SuggestedForYou.tsx`, `PeopleList.tsx`, `EmptyText.tsx`, `api.ts`, and `hooks/` (`useUserSearch`, `useSuggestions`, `useFollowList`). Shared: `components/SearchInput/`, `components/UserRow/`, `lib/useLoad.ts` (fetch on mount, retry, drop stale answers). Shell: `desktop/RightRail.tsx`; `TopSearchBar` now wraps the new `SearchBox`; `useBreakpoint` gains `isWide` (≥1200px).

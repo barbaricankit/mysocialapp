@@ -11,9 +11,12 @@ export const ACTIVE_NAV_LINK_STYLE = { color: 'accent', fontWeight: 'bold' }
 export const FULL_SCREEN_PATHS = ['/:username/status/:id', '/compose/tweet']
 
 // Pages with no mobile app header but with the bottom nav: their own title bar is the top bar
-// (Phase 7 CR1, Phase 8 Q6-Q8).
+// (Phase 7 CR1, Phase 8 Q6-Q8). Profiles start with their cover, as in the mockup (Phase 8 CR5).
+// `/:username` also matches `/search` and `/notifications`, which are header-less anyway.
 export const NO_HEADER_PATHS = [
   '/notifications',
+  '/:username',
+  '/:username/bookmarks',
   '/search',
   '/discoverpeople',
   '/:username/followers',
