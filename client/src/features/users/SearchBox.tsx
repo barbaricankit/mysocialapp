@@ -84,7 +84,7 @@ export const SearchBox = () => {
           left={0}
           right={0}
           zIndex="dropdown"
-          py={2}
+          overflow="hidden"
           bg="bg.canvas"
           border="1px solid"
           borderColor="border.subtle"

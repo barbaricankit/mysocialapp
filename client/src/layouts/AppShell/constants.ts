@@ -1,3 +1,8 @@
+// Passed as router state by nav links, so a page knows it was opened from the nav: the profile
+// then shows no Back (Phase 8 CR2).
+export const FROM_NAV_STATE = { fromNav: true }
+export const isFromNav = (state: unknown) => (state as typeof FROM_NAV_STATE | null)?.fromNav === true
+
 // Applied by Chakra's `_activeLink` to the nav link whose route is open (aria-current="page").
 export const ACTIVE_NAV_LINK_STYLE = { color: 'accent', fontWeight: 'bold' }
 

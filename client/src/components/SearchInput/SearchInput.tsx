@@ -32,6 +32,7 @@ export const SearchInput = ({ value, onValueChange, ...inputProps }: SearchInput
         value={value}
         onChange={(event) => onValueChange(event.target.value)}
         h={HEIGHT}
+        fontSize="sm" // 14px, typed text and placeholder
         bg="bg.surface"
         border="none"
         borderRadius="input"

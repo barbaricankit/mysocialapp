@@ -58,6 +58,7 @@ client/src/
 │   ├── toggleId.ts            # add/remove an id in a list (likes, followers), for reducers
 │   ├── countChars.ts          # characters as people see them (post and bio counters)
 │   ├── useLoad.ts             # fetch on mount with retry, for lists that aren't stored
+│   ├── useGoBack.ts           # Back: previous page, or home when there's none
 │   ├── formatPostTime.ts      # "3h" / "Dec 3" timestamps (posts, comments, notifications)
 │   └── useBreakpoint.ts       # mobile / desktop / wide (right rail) flags
 ├── types/                     # shared domain types (User, Post, Comment, Notification) + emoji-picker-react.d.ts

@@ -20,7 +20,7 @@ export const SearchPage = () => {
   return (
     <Flex direction="column" flex={1}>
       {/* The top bar on mobile, where the app header is hidden. */}
-      <Box position="sticky" top={0} zIndex="sticky" px={4} py={2} bg="bg.canvas">
+      <Box position="sticky" top={0} zIndex="sticky" p={4} bg="bg.canvas">
         <SearchInput value={text} onValueChange={setText} autoFocus />
       </Box>
       {!query && (

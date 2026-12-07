@@ -1132,6 +1132,27 @@ What the server does today was read on `backend` (`routes/user.route.js`, `follo
   - Not covered: typed text that happens to contain `@` (a post body) is left as written.
 - **Updated tests for CR1:** `PostCard.test` (`@virat` → `virat`), `PostDetail.test` (`@virat`), `CommentRow.test` (`@rohit`), `Profile.test` (header `@ankit`; toast "Couldn't follow bob"), `Notifications.test` T37.3 (toast "Couldn't follow erin").
 
+- **CR2 · Back over the profile cover** (requested 2026-12-06). Opened from the bottom nav or the sidebar, a profile is a top-level page and has no Back. Opened any other way (a post, search, a follow list, a typed URL), a round dark Back sits over the banner's top-left corner. It goes back, or home when there's no previous page (the same rule as `ScreenHeader`, now in `lib/useGoBack.ts`). How: nav links pass `FROM_NAV_STATE` as router state, and switching profile tabs keeps it.
+- **CR3 · Profile stays the current nav item on your own profile pages** (requested 2026-12-06). Before, only `/<you>` lit it. Now `/<you>/followers` and `/following` do too, and on mobile (no Bookmarks item) `/<you>/bookmarks` as well. On desktop the bookmarks page lights only Bookmarks, so there's one current item. How: `NavItem.alsoCurrentOn`, read by `layouts/AppShell/useNavLink.ts`.
+- **CR4 · The dropdown has no padding above its first row or below its last** (requested 2026-12-06). The highlighted row now touches the rounded edge, which is clipped (`overflow: hidden`). Checked manually.
+
+**T46 · Back on the profile cover** (`ProfileNavigation.test.tsx`)
+| # | Given | When | Then |
+|---|---|---|---|
+| 1 | 375px and 1280px | open `/bob` directly | A "Back" button |
+| 2 | — | open `/ankit` directly | A "Back" button |
+| 3 | 375px, on `/` | click the bottom nav's Profile | No "Back" |
+| 4 | 1280px, on `/` | click the sidebar's Profile | No "Back" |
+| 5 | `/bob` is the first page | click "Back" | It lands on `/` |
+
+**T47 · Profile nav item on your own profile**
+| # | Given | Then |
+|---|---|---|
+| 1 | 375px on `/ankit`, `/ankit/bookmarks`, `/ankit/followers`, `/ankit/following` | The bottom nav's Profile is the current page |
+| 2 | 1280px on `/ankit`, `/ankit/followers`, `/ankit/following` | The sidebar's Profile is the current page |
+| 3 | 1280px on `/ankit/bookmarks` | Only Bookmarks is current |
+| 4 | `/bob`, `/bob/followers` | Profile is not current |
+
 #### Phase 8 build notes (2026-12-06)
 - **Files:** `features/users/` holds `SearchBox.tsx` (desktop combobox) with `SearchOption.tsx` and `PersonLabel.tsx`, `SearchPage.tsx`, `FindFriends.tsx`, `FollowList.tsx` with `FollowTabs.tsx`, `SuggestedForYou.tsx`, `PeopleList.tsx`, `EmptyText.tsx`, `api.ts`, and `hooks/` (`useUserSearch`, `useSuggestions`, `useFollowList`). Shared: `components/SearchInput/`, `components/UserRow/`, `lib/useLoad.ts` (fetch on mount, retry, drop stale answers). Shell: `desktop/RightRail.tsx`; `TopSearchBar` now wraps the new `SearchBox`; `useBreakpoint` gains `isWide` (≥1200px).
 - **Store:** the `user`, `followers` and `following` keys are gone. Nothing new is stored.
