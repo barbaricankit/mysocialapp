@@ -85,8 +85,8 @@ describe('Desktop search dropdown (T41)', () => {
     expect(box()).toHaveAttribute('aria-controls', listbox().id)
     const items = options()
     expect(items).toHaveLength(3)
-    expect(items[0]).toHaveTextContent(/^Virat\s*vk18$/)
-    expect(items[1]).toHaveTextContent(/^Virat Fan Club\s*virat_fanclub$/)
+    expect(items[0]).toHaveTextContent(/^V?Virat\s*vk18$/) // V = avatar initials
+    expect(items[1]).toHaveTextContent(/^(VF)?Virat Fan Club\s*virat_fanclub$/)
     expect(items[2]).toHaveTextContent("Search for 'virat'")
   })
 

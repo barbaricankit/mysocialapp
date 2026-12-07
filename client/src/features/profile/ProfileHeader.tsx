@@ -36,7 +36,7 @@ export const ProfileHeader = ({ user, isOwn, onEditProfile }: ProfileHeaderProps
       <Heading as="h1" size="md">
         {user.fullname}
       </Heading>
-      <Text color="text.secondary">@{user.username}</Text>
+      <Text color="text.secondary">{user.username}</Text>
       {user.bio && (
         <Text mt={3} whiteSpace="pre-wrap">
           {user.bio}

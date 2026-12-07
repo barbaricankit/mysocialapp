@@ -75,8 +75,8 @@ describe('Search page (T42)', () => {
     expect(searchCalls()).toEqual([['/user/searchedUser', { searchedText: 'virat' }, auth]])
     const items = rows()
     expect(items).toHaveLength(2)
-    expect(items[0]).toHaveTextContent(/^Virat\s*vk18$/)
-    expect(items[1]).toHaveTextContent(/^Virat Fan Club\s*virat_fanclub$/)
+    expect(items[0]).toHaveTextContent(/^V?Virat\s*vk18$/) // V = avatar initials
+    expect(items[1]).toHaveTextContent(/^(VF)?Virat Fan Club\s*virat_fanclub$/)
     expect(location()).toHaveTextContent(/^\/search\?q=virat$/)
   })
 

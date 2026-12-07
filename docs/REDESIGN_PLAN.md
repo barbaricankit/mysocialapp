@@ -1132,6 +1132,19 @@ What the server does today was read on `backend` (`routes/user.route.js`, `follo
   - Not covered: typed text that happens to contain `@` (a post body) is left as written.
 - **Updated tests for CR1:** `PostCard.test` (`@virat` → `virat`), `PostDetail.test` (`@virat`), `CommentRow.test` (`@rohit`), `Profile.test` (header `@ankit`; toast "Couldn't follow bob"), `Notifications.test` T37.3 (toast "Couldn't follow erin").
 
+#### Phase 8 build notes (2026-12-06)
+- **Files:** `features/users/` holds `SearchBox.tsx` (desktop combobox) with `SearchOption.tsx` and `PersonLabel.tsx`, `SearchPage.tsx`, `FindFriends.tsx`, `FollowList.tsx` with `FollowTabs.tsx`, `SuggestedForYou.tsx`, `PeopleList.tsx`, `EmptyText.tsx`, `api.ts`, and `hooks/` (`useUserSearch`, `useSuggestions`, `useFollowList`). Shared: `components/SearchInput/`, `components/UserRow/`, `lib/useLoad.ts` (fetch on mount, retry, drop stale answers). Shell: `desktop/RightRail.tsx`; `TopSearchBar` now wraps the new `SearchBox`; `useBreakpoint` gains `isWide` (≥1200px).
+- **Store:** the `user`, `followers` and `following` keys are gone. Nothing new is stored.
+- **Deleted:** `features/old/user/`, `old/utils/` (`Error.jsx` moved to `old/auth/`), and `lodash` from `package.json`.
+- **Exit met:** `features/old/` holds only `auth/`, `theme-context/` and `index.js`.
+- **Tests:** three assertions were over-specific and were loosened. The avatar initials are part of a row's text, and on desktop the rail's `GET /follow` also shows up in T35.4's call list. Mutation checks: turning off the stale-answer guard fails T41.7 and T42.10, and dropping the regex escape fails T41.16.
+- **Build:** `npm run build` needs `NODE_OPTIONS=--openssl-legacy-provider` on Node 22 (react-scripts 4 uses webpack 4). This was already the case before Phase 8.
+
+**Not covered by tests, check in the browser:**
+- the search box style against the mockup, the dropdown's look and its position over the feed
+- the rail at 1200px and wider, and its absence from 768px to 1199px
+- the Followers · Following tabs, and every screen in dark mode
+
 ---
 
 ### Phase 9 — Background image

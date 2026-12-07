@@ -142,7 +142,7 @@ describe('Notifications page (T35)', () => {
     renderPage()
 
     expect(page().getByRole('status', { name: 'Loading' })).toBeInTheDocument()
-    expect(get.mock.calls).toEqual([['/notification', auth]])
+    expect(notificationCalls()).toEqual([['/notification', auth]]) // the desktop rail also asks for /follow
   })
 
   test('5 · a failed load shows the error, and "Try again" requests again', async () => {

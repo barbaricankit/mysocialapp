@@ -11,10 +11,10 @@ const CountLink = ({ to, count, label }: { to: string; count: number; label: str
   </Link>
 )
 
-// "N Following · N Followers". The old follower screens still expect `/@username/…` until Phase 8.
+// "N Following · N Followers", linking to the follow lists (Phase 8 Q8).
 export const FollowCounts = ({ user }: { user: ProfileUser }) => (
   <HStack spacing={4} fontSize="sm">
-    <CountLink to={`/@${user.username}/following`} count={user.following.length} label="Following" />
-    <CountLink to={`/@${user.username}/followers`} count={user.followers.length} label="Followers" />
+    <CountLink to={`/${user.username}/following`} count={user.following.length} label="Following" />
+    <CountLink to={`/${user.username}/followers`} count={user.followers.length} label="Followers" />
   </HStack>
 )

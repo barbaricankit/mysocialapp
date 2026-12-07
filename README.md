@@ -29,13 +29,15 @@ client/src/
 │   └── variants.ts            # style config for Chakra's Button/Input/Menu (objects, no JSX)
 ├── layouts/
 │   ├── AuthLayout/            # login / sign-in / sign-up shell
-│   └── AppShell/              # frame around logged-in pages: mobile/ (header, bottom nav), desktop/ (sidebar, search bar)
+│   └── AppShell/              # frame around logged-in pages: mobile/ (header, bottom nav), desktop/ (sidebar, feed search bar, right rail)
 ├── components/                # shared React components (.tsx) used by 2+ features
 │   ├── Logo/
 │   ├── UserAvatar/
 │   ├── ScreenHeader/          # Back · title · action bar for sub-pages
 │   ├── ErrorMessage/          # failed load: message + Try again
 │   ├── FollowButton/          # Follow / Following pill (profiles, "Follow back" in notifications)
+│   ├── SearchInput/           # rounded search field with 🔍 and a clear ✕
+│   ├── UserRow/               # avatar, name, username (no @), optional Follow pill
 │   ├── Loader/
 │   └── InputField/
 ├── features/                  # one folder per product feature
@@ -49,13 +51,15 @@ client/src/
 │   ├── notifications/         # /notifications: All · Likes · Comments tabs, Follow back; kept between visits
 │   │   └── hooks/             # useNotifications
 │   ├── users/                 # search (desktop dropdown on /, /search page), Find Friends, Suggested for you, followers/following; local state only
-│   └── old/                   # legacy JS, temporary: deleted as each feature is rebuilt
+│   │   └── hooks/             # useUserSearch, useSuggestions, useFollowList
+│   └── old/                   # legacy JS: only auth/ and theme-context/ remain, removed in Phase 16
 ├── lib/
 │   ├── http.ts                # axios instance: base URL + auth header
 │   ├── toggleId.ts            # add/remove an id in a list (likes, followers), for reducers
 │   ├── countChars.ts          # characters as people see them (post and bio counters)
+│   ├── useLoad.ts             # fetch on mount with retry, for lists that aren't stored
 │   ├── formatPostTime.ts      # "3h" / "Dec 3" timestamps (posts, comments, notifications)
-│   └── useBreakpoint.ts       # mobile / tablet / desktop flags
+│   └── useBreakpoint.ts       # mobile / desktop / wide (right rail) flags
 ├── types/                     # shared domain types (User, Post, Comment, Notification) + emoji-picker-react.d.ts
 └── test/
     ├── renderWithProviders.tsx
