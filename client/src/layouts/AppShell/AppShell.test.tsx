@@ -152,8 +152,9 @@ describe('AppShell on desktop', () => {
 
 // The ⚙ menu moved onto your own profile in Phase 6 (tested there, T29).
 describe('Settings menu is no longer in the shell', () => {
+  // On '/': profile pages have no header on mobile any more (Phase 8 CR5).
   test('mobile header has no Settings button (T9.9)', () => {
-    renderShell(MOBILE, '/ankit')
+    renderShell(MOBILE, '/')
 
     expect(screen.getByRole('navigation', { name: 'Primary' })).toBeInTheDocument()
     expect(within(screen.getByRole('banner')).queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument()

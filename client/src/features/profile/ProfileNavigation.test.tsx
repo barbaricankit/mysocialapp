@@ -108,3 +108,18 @@ describe('Profile nav item on your own profile (T47)', () => {
     expect(bottomNav().getByRole('link', { name: 'Profile' })).not.toHaveAttribute('aria-current')
   })
 })
+
+describe('No app header on profile pages on mobile (T48)', () => {
+  test.each(['/ankit', '/ankit/bookmarks', '/bob'])('1 · at 375px, %s has no app header but keeps the bottom nav', (route) => {
+    renderApp(route, { width: MOBILE })
+
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Primary' })).toBeInTheDocument()
+  })
+
+  test('2 · the feed keeps the app header', () => {
+    renderApp('/', { width: MOBILE })
+
+    expect(screen.getByRole('banner')).toBeInTheDocument()
+  })
+})
