@@ -96,7 +96,7 @@ describe('Post detail: content and header', () => {
     renderDetail({ inFeed: makePost({ attachment }) })
 
     expect(screen.getByRole('link', { name: 'Virat Kohli' })).toHaveAttribute('href', '/virat')
-    expect(screen.getByText('@virat')).toBeInTheDocument()
+    expect(screen.getByText('virat')).toBeInTheDocument()
     expect(screen.getByText('What a match!').closest('a')).toBeNull()
     expect(screen.getByText('2h').tagName).toBe('TIME')
     expect(screen.getByRole('img', { name: 'stadium' })).toHaveAttribute('src', attachment.secure_url)

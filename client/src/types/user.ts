@@ -21,3 +21,7 @@ export type ProfileUser = Pick<User, '_id' | 'username' | 'fullname' | 'followin
 
 // What the server sends back after a profile edit, and what `userUpdated` carries.
 export type UpdatedUser = Pick<User, '_id' | 'username' | 'fullname'> & Partial<User>
+
+// Someone in a list of people (search, suggestions, followers). Only public fields are read, although
+// the server currently sends whole user documents; B0 stops that (Phase 8 Q1).
+export type Person = Pick<User, '_id' | 'username' | 'fullname'>

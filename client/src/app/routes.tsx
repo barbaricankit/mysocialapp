@@ -3,17 +3,15 @@ import { CreatePost } from 'features/compose/CreatePost'
 import { Feed } from 'features/feed/Feed'
 import { Notifications } from 'features/notifications/Notifications'
 import { Login, SignIn, SignUp } from 'features/old/auth'
-import DiscoverPeople from 'features/old/user/DiscoverPeople'
-import Followers from 'features/old/user/followers/Followers'
-import Following from 'features/old/user/following/Following'
-import SearchPage from 'features/old/user/SearchPage'
 import { PostDetail } from 'features/post/PostDetail'
 import { Profile } from 'features/profile/Profile'
+import { FindFriends } from 'features/users/FindFriends'
+import { FollowList } from 'features/users/FollowList'
+import { SearchPage } from 'features/users/SearchPage'
 import { AppShell } from 'layouts/AppShell/AppShell'
 import { RequireAuth } from './RequireAuth'
 
-// Every route in the app. Pages still come from features/old/ until their phase rebuilds them
-// (see docs/REDESIGN_PLAN.md).
+// Every route in the app. Only the auth screens still come from features/old/ (Phase 16).
 export const AppRoutes = () => (
   <Routes>
     {/* Public: auth screens, no app shell. */}
@@ -32,13 +30,13 @@ export const AppRoutes = () => (
     >
       <Route path="/" element={<Feed />} />
       <Route path="search" element={<SearchPage />} />
-      <Route path="discoverpeople" element={<DiscoverPeople />} />
+      <Route path="discoverpeople" element={<FindFriends />} />
       <Route path="compose/tweet" element={<CreatePost />} />
       <Route path="notifications" element={<Notifications />} />
       <Route path=":username" element={<Profile />} />
       <Route path=":username/status/:id" element={<PostDetail />} />
-      <Route path=":username/followers" element={<Followers />} />
-      <Route path=":username/following" element={<Following />} />
+      <Route path=":username/followers" element={<FollowList tab="followers" />} />
+      <Route path=":username/following" element={<FollowList tab="following" />} />
       <Route path=":username/bookmarks" element={<Profile tab="bookmarks" />} />
     </Route>
   </Routes>

@@ -142,7 +142,7 @@ describe('Notifications page (T35)', () => {
     renderPage()
 
     expect(page().getByRole('status', { name: 'Loading' })).toBeInTheDocument()
-    expect(get.mock.calls).toEqual([['/notification', auth]])
+    expect(notificationCalls()).toEqual([['/notification', auth]]) // the desktop rail also asks for /follow
   })
 
   test('5 · a failed load shows the error, and "Try again" requests again', async () => {
@@ -263,7 +263,7 @@ describe('Follow row and "Follow back" (T37)', () => {
     await loaded()
     fireEvent.click(row(/Erin Gray/).getByRole('button', { name: 'Follow back' }))
 
-    expect(await screen.findByText("Couldn't follow @erin")).toBeInTheDocument()
+    expect(await screen.findByText("Couldn't follow erin")).toBeInTheDocument()
     expect(row(/Erin Gray/).getByRole('button', { name: 'Follow back' })).toHaveAttribute('aria-pressed', 'false')
   })
 

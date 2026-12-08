@@ -96,10 +96,10 @@ describe('Profile page (T26)', () => {
     expect(await page().findByRole('heading', { name: 'Ankit Singhania' })).toBeInTheDocument()
     expect(profileCalls()).toEqual([['/profile/posts/ankit', auth]])
     const header = within(page().getByRole('heading', { name: 'Ankit Singhania' }).parentElement as HTMLElement)
-    expect(header.getByText('@ankit')).toBeInTheDocument()
+    expect(header.getByText('ankit')).toBeInTheDocument()
     expect(header.getByText('Cricket fan')).toBeInTheDocument()
-    expect(page().getByRole('link', { name: '3 Following' })).toHaveAttribute('href', '/@ankit/following')
-    expect(page().getByRole('link', { name: '2 Followers' })).toHaveAttribute('href', '/@ankit/followers')
+    expect(page().getByRole('link', { name: '3 Following' })).toHaveAttribute('href', '/ankit/following')
+    expect(page().getByRole('link', { name: '2 Followers' })).toHaveAttribute('href', '/ankit/followers')
     expect(page().getByRole('button', { name: 'Edit Profile' })).toBeInTheDocument()
     expect(page().getByRole('button', { name: 'Settings' })).toBeInTheDocument()
     expect(page().getByRole('tab', { name: 'Posts' })).toHaveAttribute('aria-selected', 'true')
@@ -285,7 +285,7 @@ describe('Follow (T28)', () => {
 
     fireEvent.click(await page().findByRole('button', { name: 'Follow' }))
 
-    expect(await screen.findByText("Couldn't follow @bob")).toBeInTheDocument()
+    expect(await screen.findByText("Couldn't follow bob")).toBeInTheDocument()
     expect(page().getByRole('button', { name: 'Follow' })).toBeInTheDocument()
     expect(page().getByRole('link', { name: '5 Followers' })).toBeInTheDocument()
     expect((store.getState().auth.user as User).following).toEqual([])

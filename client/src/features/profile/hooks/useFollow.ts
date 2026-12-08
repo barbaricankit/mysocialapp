@@ -23,7 +23,7 @@ export const useFollow = (profile: Followable) => {
   }
 
   const toggleFollow = () => {
-    const failure = `Couldn't ${isFollowing ? 'unfollow' : 'follow'} @${profile.username}`
+    const failure = `Couldn't ${isFollowing ? 'unfollow' : 'follow'} ${profile.username}`
     toggleEverywhere()
     followUser(profile._id, token).catch(() => {
       toggleEverywhere()

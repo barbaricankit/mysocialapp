@@ -14,7 +14,7 @@ export const SidebarAccount = () => {
           {user.fullname}
         </Text>
         <Text fontSize="xs" color="text.secondary" isTruncated>
-          @{user.username}
+          {user.username}
         </Text>
       </Box>
     </HStack>

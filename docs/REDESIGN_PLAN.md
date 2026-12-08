@@ -21,8 +21,8 @@ Update this table at each step. **Done = PR merged into `main`.**
 | 4 | Post detail and comments | `feature/redesign-04-post-detail` | ✅ Done | #7 | 2026-12-05 |
 | 5 | Create post | `feature/redesign-05-create-post` | ✅ Done | #8 | 2026-12-05 |
 | 6 | Profile and Edit Profile | `feature/redesign-06-profile` | ✅ Done | #9 | 2026-12-06 |
-| 7 | Notifications | `feature/redesign-07-notifications` | 🟦 In progress | | |
-| 8 | Find Friends and Search | `feature/redesign-08-search-friends` | ⬜ Not started | | |
+| 7 | Notifications | `feature/redesign-07-notifications` | ✅ Done | #10, #11 | 2026-12-06 |
+| 8 | Find Friends and Search | `feature/redesign-08-search-friends` | 🟦 In progress | | |
 | 9 | Background image | `feature/redesign-09-background` | ⬜ Not started | | |
 | 10 | Performance: dynamic imports | `feature/redesign-10-performance` | ⬜ Not started | | |
 | **Part B — New features (backend needed)** |||||
@@ -629,7 +629,7 @@ What the server does today was read on `backend` (`routes/profile.route.js`, `bo
   - **Beside the avatar:** the Edit Profile (or Follow) pill and ⚙.
   - **Below:** the name, @handle and bio, then "N Following · N Followers". The mockup shows no posts count.
   - **Counts link to the old follower screens:** `/@<username>/following` and `/followers`. Those screens expect the `@` until Phase 8.
-  - **Mobile shell kept:** the profile page keeps the header and the bottom nav. The mockup shows no app header there, but removing it would also remove the 🔔.
+  - **Mobile shell kept:** the profile page keeps the header and the bottom nav. The mockup shows no app header there, but removing it would also remove the 🔔. *Reversed by Phase 8 CR5 (2026-12-07): no header on profile pages.*
   - **Edit Profile page:**
     - Full-screen: `/settings/profile` joins `FULL_SCREEN_PATHS`.
     - `ScreenHeader` titled "Edit Profile", to match the button that opens it.
@@ -1000,6 +1000,178 @@ Branch: `feature/redesign-08-search-friends`
   - Debounce about 300ms instead of the old 1000ms, and drop out-of-order answers (a slow reply for "vi" must not replace the results for "virat").
   - How many rows the dropdown shows (proposal: 5, then the "Search for" row).
   - Where the desktop box lives: today only on `/` (Phase 7 CR1); the right rail planned above may move it.
+
+#### Phase 8 open questions (*decided 2026-12-06*)
+What the server does today was read on `backend` (`routes/user.route.js`, `follow.route.js`, `followers.route.js`, `following.route.js`, `models/user.model.js`, `index.js`).
+
+- **Q1 · ⚠️ The server's people endpoints are unsafe. All fixes go to B0; Phase 8 ships against today's server.**
+  | Endpoint | Problem |
+  |---|---|
+  | `POST /user/searchedUser` | The text goes straight into `$regex`, unescaped. `(` makes Mongo throw inside an `async` handler with no `try`, so the request **never answers**. A crafted pattern can also tie up the database (ReDoS). `.` matches everyone. It matches `firstname`, `lastname`, `username` or `fullname`, case-insensitive, **with no limit**, and includes you. Each user comes back whole except `password`: `email`, `bookmarks`, `followers`, `following` |
+  | `GET /follow` (suggestions) | **Every** user you don't follow, with no limit and no order, sent whole except `password` |
+  | `GET /follower/:username`, `GET /following/:username` | `populate('followers' / 'following')` with no field selection, so **each listed user's bcrypt `password` hash** goes to any logged-in user, along with their email. Only the profile owner's own password is removed. Same class as Phase 6 Q11, but worse |
+
+  - **B0 gets:** escape the search text, cap results (about 20), exclude yourself, select public fields only (`_id`, `username`, `fullname`, `firstname`, `lastname`, `bio`) on all four endpoints, and `select('-password -email -bookmarks')` on both populates.
+  - **The client escapes regex characters before sending** (`vi.rat` searches for the literal text). That fixes the hang and "`.` matches everyone" for our users today. It is **not** a security fix, because any client can skip it. B0 removes the client escape when the server escapes, or names get double-escaped.
+  - The new types list only public fields.
+- **Q2 · Desktop search box.** ✅ *Decided:* **it stays where it is today, centred above the feed, on `/` only** (Phase 7 CR1 unchanged). There's no search box on other desktop pages.
+  - **Restyled to the mockup's desktop bar:** a softly rounded rectangle (not a pill), light blue-grey fill, no border, 🔍 on the left. The `/search` page's input uses the same style (one shared `SearchInput`, with a clear ✕ when there's text).
+  - **Placeholder: "Search people"**, not the mockup's "Search for players, teams or #hashtags…". Only people are searchable until Phase 13, which changes the text.
+- **Q3 · Right rail.** ✅ *Decided: keep it.* At **1200px** and wider (*changed from 992px while writing the tests:* at 992px a 260px sidebar plus a 320px rail leave posts about 410px, and jsdom's default 1024px width would have put a hidden request in every existing test), a right rail shows **"Suggested for you"**: the first 3 people from `GET /follow`, each with a Follow pill, then **"See all"** to `/discoverpeople`. There's no search box in it (Q2). It's hidden on `/discoverpeople`, and left out if there's no one to suggest or the request fails. From 768px to 1199px there's no rail. The mockup's Live Match and Trending cards come in Phases 15 and 13.
+- **Q4 · Search results show no Follow button; no list shows the `@`.** ✅ *Decided:* on desktop and mobile, a search result is avatar, name and username ("Virat · vk18"), and opens the profile; you follow from there. This covers the dropdown and the `/search` page. **No screen shows the `@` any more** (decided 2026-12-06): every person list in this phase, plus the screens already shipped, see CR1 below. Lists other than search keep the Follow pill.
+- **Q5 · Desktop dropdown** (ARIA combobox, decided in Phase 7):
+  - Opens once the trimmed text is non-empty. Debounced **300ms**. An answer for older text is dropped.
+  - **Up to 5 people**, then **"Search for '<text>'"**, which opens `/search?q=<text>`. With no matches: "No people found", and the "Search for" row stays.
+  - Opening a profile (click or Enter) navigates away, which also removes the box (it lives only on `/`). Enter with no row highlighted acts as "Search for".
+  - While a request is in flight, the last results stay (no loader inside a dropdown).
+- **Q6 · `/search` page** (mockup screen 7, without the Users / Posts tabs until Phase 13):
+  - The `SearchInput` from Q2, focused on arrival. The clear ✕ clears and refocuses.
+  - **The text lives in the URL, `?q=`**, updated with `replace` so typing adds no history entries. That's how "Search for '<text>'" hands the text over, and refresh or Back keep it.
+  - **Results:** every match, as in Q4. Same 300ms debounce and stale-answer rule.
+  - **Empty text:** "Search for people by name or username", and a **"Find friends"** link to `/discoverpeople`. **No matches:** "No people match '<text>'". **Failure:** an error with "Try again".
+  - **Mobile:** no app header (`/search` joins `NO_HEADER_PATHS`), so the input is the top bar. The bottom nav shows Search as current. No Back.
+- **Q7 · Find Friends, `/discoverpeople`** (mockup screen 6). The path stays (the feed's empty state links to it).
+  - **Mobile:** no app header, the `ScreenHeader` is the top bar, and the bottom nav stays (as on mockup screen 6). `/discoverpeople` joins `NO_HEADER_PATHS`.
+  - `ScreenHeader` titled **"Find Friends"**, with a 🔍 action that opens `/search`. Subtitle: "Discover cricket lovers to follow".
+  - Rows from `GET /follow`, each with a Follow pill. ✅ *Decided:* **after you follow someone, their row stays** and the pill reads "Following", so a mis-tap can be undone. The old screen removed the row at once.
+  - Empty: "You're following everyone". Loading, and an error with "Try again".
+- **Q8 · Followers / Following.** ✅ *Decided:* rebuilt, and the paths drop the `@`.
+  - `/:username/followers` and `/:username/following`; `FollowCounts` links change to match. No redirect from `/@name/…`.
+  - **Mobile:** no app header, as on Find Friends (`/:username/followers` and `/:username/following` join `NO_HEADER_PATHS`).
+  - `ScreenHeader` titled with the person's full name. Two tabs, **Followers · Following**, which are links (each list has its own URL).
+  - Rows with a Follow pill (none on your own row). Empty: "No followers yet" / "Not following anyone yet". Unknown user (`success: false`): "This account doesn't exist".
+- **Q9 · One shared `components/UserRow/`:** avatar, name and username (no `@`); the whole row opens the profile (`LinkBox`, as in Phase 7). An optional Follow pill sits above the overlay, and is never shown on your own row. Used by Find Friends, the rail and the follow lists. `/search` results use it without the pill. Dropdown options have their own row (an `option` can't hold a link).
+- **Q10 · No Redux.** ✅ *Decided:* search results, suggestions and follow lists live in local state, fetched by a hook on each visit. The `user`, `followers` and `following` store keys are deleted. `lodash` is removed from `package.json` if the old `SearchBox` was its last user (the debounce becomes a `setTimeout` in an effect).
+- **Q11 · Exit line.** ✅ *Decided:* `Error.jsx` moves into `old/auth/` (only auth uses it), and the rest of `old/utils/` is deleted. **Exit: `features/old/` holds only `auth/`, `theme-context/` and `index.js`.** All three go in Phase 16.
+- **Q12 · Deletes:** `features/old/user/` (all of it), `old/utils/UserAvatar.jsx`, `UserName.jsx`, `index.js`, `layouts/AppShell/desktop/TopSearchBar.tsx` (replaced by the new box), the store keys from Q10, and the `App.test` stubs for these four pages.
+
+#### Phase 8 test scenarios (*approved 2026-12-06*)
+- **Under test:** the real `App` at each path, at 375px (mobile), 900px (tablet) and 1280px (desktop).
+- **Mocks:** our server, with `jest.spyOn(http, 'get' | 'post')`. Nothing of ours is mocked. Fake timers for the debounce.
+- **Data:** the logged-in user is Ankit (`u1`), following Bob. People: Virat (`vk18`), Virat Fan Club (`virat_fanclub`), Bob, Carol, Dan.
+
+**T41 · Desktop search dropdown (on `/`)**
+| # | Given | When | Then |
+|---|---|---|---|
+| 1 | 1280px and 900px | open `/` | A `combobox` "Search people", `aria-expanded="false"` |
+| 2 | 1280px | open `/ankit`, `/notifications` | No search box (T40.3 unchanged) |
+| 3 | — | type "virat", 299ms | No request yet |
+| 4 | — | type "virat", 300ms | One `POST /user/searchedUser` `{ searchedText: 'virat' }`. A `listbox` (`aria-expanded="true"`, `aria-controls` points to it) with options "Virat vk18", "Virat Fan Club virat_fanclub", "Search for 'virat'" |
+| 5 | results shown | — | No option contains "@", and the list has no buttons |
+| 6 | the server returns 8 people | — | 5 people options, then "Search for 'virat'" |
+| 7 | — | type "v", wait, then "vi", wait; "v" answers last | The list shows the "vi" results |
+| 8 | results shown | ↓ twice | The second option is highlighted (`aria-activedescendant` = its id, `aria-selected="true"`). ↑ moves back |
+| 9 | the first option highlighted | Enter | It lands on `/vk18` |
+| 10 | results shown | click "Virat Fan Club" | It lands on `/virat_fanclub` |
+| 11 | results shown | click "Search for 'virat'", or Enter with nothing highlighted | It lands on `/search?q=virat` |
+| 12 | results shown | Escape | The list closes and the box still says "virat" |
+| 13 | results shown | click outside | The list closes |
+| 14 | the server returns `[]` | — | "No people found", and "Search for 'zzz'" |
+| 15 | — | type "   " | No request, no list |
+| 16 | — | type "vi.rat(" | It sends `searchedText: 'vi\\.rat\\('` |
+| 17 | text typed | click "Clear search" | The box is empty and the list closed |
+
+**T42 · Search page (`/search`)**
+| # | Given | When | Then |
+|---|---|---|---|
+| 1 | 375px | open `/search` | No app header (`banner`). The bottom nav's Search link is the current page. The search box is focused |
+| 2 | — | open `/search` | "Search for people by name or username", and a "Find friends" link to `/discoverpeople`. No request |
+| 3 | — | type "virat", 300ms | One request. Rows "Virat vk18" and "Virat Fan Club virat_fanclub". The URL is `/search?q=virat` |
+| 4 | results shown | — | No row has a Follow button, and no "@" is shown |
+| 5 | — | open `/search?q=virat` | The box says "virat" and the results load |
+| 6 | text typed | click "Clear search" | The box is empty and focused, the results and the clear button are gone, the URL is `/search` |
+| 7 | the server returns `[]` | — | "No people match 'zzz'" |
+| 8 | the request fails | click "Try again" | An error with "Try again", which requests again |
+| 9 | — | click Virat's row | It lands on `/vk18` |
+| 10 | — | "v", "vi" with out-of-order answers (as T41.7) | The rows are the "vi" results |
+| 11 | — | type a letter at a time | One history entry: Back leaves `/search` |
+
+**T43 · Right rail "Suggested for you"**
+| # | Given | When | Then |
+|---|---|---|---|
+| 1 | 1280px | open `/`, `/ankit`, `/notifications` | A complementary region with "Suggested for you" |
+| 2 | `GET /follow` → 5 people | — | Exactly 3 rows ("Carol carol" …), no "@", each with "Follow", then "See all" linking to `/discoverpeople` |
+| 3 | — | click "Follow" on Carol | It reads "Following", `POST /follow` `{ followId: <Carol> }`, and her row stays |
+| 4 | `GET /follow` fails, or → `[]` | — | No "Suggested for you", no error |
+| 5 | 1280px | open `/discoverpeople` | No "Suggested for you" in the rail |
+| 6 | 1100px | open `/` | No rail, and no `GET /follow` |
+
+**T44 · Find Friends (`/discoverpeople`)**
+| # | Given | When | Then |
+|---|---|---|---|
+| 1 | 375px | opened | One `GET /follow`. No app header. Heading "Find Friends", text "Discover cricket lovers to follow", a row per person (username without "@") with "Follow" |
+| 2 | — | click the header's "Search" | It lands on `/search` |
+| 3 | — | click "Follow" on Carol | It reads "Following", `POST /follow`, and the row stays |
+| 4 | the follow fails | click "Follow" | It reads "Follow" again, and a toast says "Couldn't follow carol" |
+| 5 | → `[]` | opened | "You're following everyone" |
+| 6 | pending, then fails | — | A loading status, then an error with "Try again", which requests again |
+
+**T45 · Followers and Following (`/:username/followers`, `/:username/following`)**
+| # | Given | When | Then |
+|---|---|---|---|
+| 1 | 375px | open `/virat/followers` | One `GET /follower/virat`. No app header. Heading "Virat Kohli". The "Followers" tab is selected. A row per follower (username without "@") |
+| 2 | — | click the "Following" tab | It lands on `/virat/following`, `GET /following/virat`, and the "Following" tab is selected |
+| 3 | Ankit and Bob are in the list | — | Ankit's row has no Follow button. Bob's reads "Following" |
+| 4 | no followers | — | "No followers yet" (and "Not following anyone yet" on Following) |
+| 5 | → `success: false` | — | "This account doesn't exist" |
+| 6 | pending, then fails | — | A loading status, then an error with "Try again" |
+| 7 | on a profile | click "N Followers" / "N Following" | It lands on `/<username>/followers` / `/following` (no `@`) |
+
+**Updated existing tests:**
+- `AppShell.test.tsx`: T40.3 / T40.4 find the box as the combobox "Search people" instead of "Find your friends". "Typing in the top search bar opens `/search`" is deleted (T41 replaces it). T40.1 gains `/search`, `/discoverpeople`, `/ankit/followers` and `/ankit/following` as no-header paths. The shell tests hold every `GET` (the rail asks for suggestions).
+- `App.test.tsx`: the stub rows for `/search`, `/discoverpeople`, `/ankit/followers`, `/ankit/following` become real pages, each also checked by the request it makes (the Phase 7 false-pass lesson). T5.5 keeps every path.
+- `store.test.tsx` (T3.1): the keys `user`, `followers`, `following` are gone.
+- `Profile.test.tsx`: the follow-count links lose the `@`.
+
+#### Phase 8 change requests (*approved 2026-12-06*)
+- **CR1 · No `@` before usernames anywhere.** Usernames show bare ("rohit_fan"), including on screens already shipped:
+  - `AuthorLine` (post cards, post detail, comments): "rohit_fan · 3h".
+  - `ProfileHeader`: the username under the name.
+  - `SidebarAccount`: the username under your name.
+  - Follow failure toasts (`useFollow`): "Couldn't follow carol".
+  - Not covered: typed text that happens to contain `@` (a post body) is left as written.
+- **Updated tests for CR1:** `PostCard.test` (`@virat` → `virat`), `PostDetail.test` (`@virat`), `CommentRow.test` (`@rohit`), `Profile.test` (header `@ankit`; toast "Couldn't follow bob"), `Notifications.test` T37.3 (toast "Couldn't follow erin").
+
+- **CR2 · Back over the profile cover** (requested 2026-12-06). Opened from the bottom nav or the sidebar, a profile is a top-level page and has no Back. Opened any other way (a post, search, a follow list, a typed URL), a round dark Back sits over the banner's top-left corner. It goes back, or home when there's no previous page (the same rule as `ScreenHeader`, now in `lib/useGoBack.ts`). How: nav links pass `FROM_NAV_STATE` as router state, and switching profile tabs keeps it.
+- **CR3 · Profile stays the current nav item on your own profile pages** (requested 2026-12-06). Before, only `/<you>` lit it. Now `/<you>/followers` and `/following` do too, and on mobile (no Bookmarks item) `/<you>/bookmarks` as well. On desktop the bookmarks page lights only Bookmarks, so there's one current item. How: `NavItem.alsoCurrentOn`, read by `layouts/AppShell/useNavLink.ts`.
+- **CR4 · The dropdown has no padding above its first row or below its last** (requested 2026-12-06). The highlighted row now touches the rounded edge, which is clipped (`overflow: hidden`). Checked manually.
+- **CR5 · No mobile app header on profile pages** (requested 2026-12-07). This reverses Phase 6 Q9's "mobile shell kept". The cover is now the top of the page, as in mockup screens 4 and 5, with CR2's Back over it. The bottom nav stays. Accepted cost: on a profile there's no 🔔, so Notifications is two taps away (Home, then 🔔). Moving Notifications into the bottom nav would mean revisiting D1. How: `/:username` and `/:username/bookmarks` join `NO_HEADER_PATHS`. T9.9 ("the mobile header has no Settings") now renders on `/`.
+
+**T46 · Back on the profile cover** (`ProfileNavigation.test.tsx`)
+| # | Given | When | Then |
+|---|---|---|---|
+| 1 | 375px and 1280px | open `/bob` directly | A "Back" button |
+| 2 | — | open `/ankit` directly | A "Back" button |
+| 3 | 375px, on `/` | click the bottom nav's Profile | No "Back" |
+| 4 | 1280px, on `/` | click the sidebar's Profile | No "Back" |
+| 5 | `/bob` is the first page | click "Back" | It lands on `/` |
+
+**T47 · Profile nav item on your own profile**
+| # | Given | Then |
+|---|---|---|
+| 1 | 375px on `/ankit`, `/ankit/bookmarks`, `/ankit/followers`, `/ankit/following` | The bottom nav's Profile is the current page |
+| 2 | 1280px on `/ankit`, `/ankit/followers`, `/ankit/following` | The sidebar's Profile is the current page |
+| 3 | 1280px on `/ankit/bookmarks` | Only Bookmarks is current |
+| 4 | `/bob`, `/bob/followers` | Profile is not current |
+
+**T48 · No app header on profile pages (mobile)**
+| # | Given | Then |
+|---|---|---|
+| 1 | 375px on `/ankit`, `/ankit/bookmarks`, `/bob` | No app header (`banner`). The bottom nav is shown |
+| 2 | 375px on `/` | The app header is shown (unchanged) |
+
+#### Phase 8 build notes (2026-12-06)
+- **Files:** `features/users/` holds `SearchBox.tsx` (desktop combobox) with `SearchOption.tsx` and `PersonLabel.tsx`, `SearchPage.tsx`, `FindFriends.tsx`, `FollowList.tsx` with `FollowTabs.tsx`, `SuggestedForYou.tsx`, `PeopleList.tsx`, `EmptyText.tsx`, `api.ts`, and `hooks/` (`useUserSearch`, `useSuggestions`, `useFollowList`). Shared: `components/SearchInput/`, `components/UserRow/`, `lib/useLoad.ts` (fetch on mount, retry, drop stale answers). Shell: `desktop/RightRail.tsx`; `TopSearchBar` now wraps the new `SearchBox`; `useBreakpoint` gains `isWide` (≥1200px).
+- **Store:** the `user`, `followers` and `following` keys are gone. Nothing new is stored.
+- **Deleted:** `features/old/user/`, `old/utils/` (`Error.jsx` moved to `old/auth/`), and `lodash` from `package.json`.
+- **Exit met:** `features/old/` holds only `auth/`, `theme-context/` and `index.js`.
+- **Tests:** three assertions were over-specific and were loosened. The avatar initials are part of a row's text, and on desktop the rail's `GET /follow` also shows up in T35.4's call list. Mutation checks: turning off the stale-answer guard fails T41.7 and T42.10, and dropping the regex escape fails T41.16.
+- **Build:** `npm run build` needs `NODE_OPTIONS=--openssl-legacy-provider` on Node 22 (react-scripts 4 uses webpack 4). This was already the case before Phase 8.
+
+**Not covered by tests, check in the browser:**
+- the search box style against the mockup, the dropdown's look and its position over the feed
+- the rail at 1200px and wider, and its absence from 768px to 1199px
+- the Followers · Following tabs, and every screen in dark mode
 
 ---
 

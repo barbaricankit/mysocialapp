@@ -1,6 +1,6 @@
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from '@chakra-ui/react'
 import { ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { BookmarkList } from './BookmarkList'
 
 export type ProfileTab = 'posts' | 'bookmarks'
@@ -17,11 +17,13 @@ type ProfileTabsProps = { username: string; tab: ProfileTab; posts: ReactNode }
 // straight on one (Phase 6 Q4). isLazy: the bookmarks request starts only when that tab opens.
 export const ProfileTabs = ({ username, tab, posts }: ProfileTabsProps) => {
   const navigate = useNavigate()
+  const { state } = useLocation()
 
   return (
     <Tabs
       index={TABS.findIndex(({ id }) => id === tab)}
-      onChange={(index) => navigate(`/${username}${TABS[index].path}`)}
+      // Keeps the router state, so switching tabs doesn't make Back appear (Phase 8 CR2).
+      onChange={(index) => navigate(`/${username}${TABS[index].path}`, { state })}
       variant="line"
       colorScheme="brand"
       isFitted

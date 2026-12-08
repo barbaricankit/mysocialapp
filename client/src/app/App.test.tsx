@@ -7,11 +7,7 @@ import { makeStore } from './store'
 
 // Old private pages are stubbed: they fetch data on mount, and these tests only check routing.
 jest.mock('features/feed/Feed', () => ({ Feed: () => 'Feed page' }))
-jest.mock('features/old/user/SearchPage', () => ({ __esModule: true, default: () => 'Search page' }))
-jest.mock('features/old/user/DiscoverPeople', () => ({ __esModule: true, default: () => 'Discover page' }))
 jest.mock('features/post/PostDetail', () => ({ PostDetail: () => 'Post page' }))
-jest.mock('features/old/user/followers/Followers', () => ({ __esModule: true, default: () => 'Followers page' }))
-jest.mock('features/old/user/following/Following', () => ({ __esModule: true, default: () => 'Following page' }))
 
 const expectLoginScreen = async () => expect(await screen.findByText('Welcome Back')).toBeInTheDocument()
 
@@ -52,23 +48,23 @@ describe('App routes and auth guard', () => {
 
   test.each([
     ['/', 'Feed page'],
-    ['/search', 'Search page'],
-    ['/discoverpeople', 'Discover page'],
+    ['/search', 'Search for people by name or username'], // the real page: it makes no request on open
     ['/compose/tweet', 'Create a Post'], // the real page: it makes no request on open
     ['/ankit/status/p1', 'Post page'],
-    ['/ankit/followers', 'Followers page'],
-    ['/ankit/following', 'Following page'],
   ])('renders the matching page for %s', (route, page) => {
     renderWithProviders(<App />, { route, preloadedState: loggedInState() })
 
     expect(screen.getByText(page)).toBeInTheDocument()
   })
 
-  // The real profile and notifications pages; their requests are held so nothing reaches the network.
+  // Real pages that load on open; their requests are held so nothing reaches the network.
   test.each([
     ['/ankit', '/profile/posts/ankit'],
     ['/ankit/bookmarks', '/profile/posts/ankit'],
     ['/notifications', '/notification'],
+    ['/discoverpeople', '/follow'],
+    ['/ankit/followers', '/follower/ankit'],
+    ['/ankit/following', '/following/ankit'],
   ])('renders the real page for %s', (route, request) => {
     const get = jest.spyOn(http, 'get').mockReturnValue(new Promise(() => {}))
     renderWithProviders(<App />, { route, preloadedState: loggedInState() })
