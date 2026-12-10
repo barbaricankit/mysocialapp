@@ -18,7 +18,8 @@ export const DesktopLayout = () => {
   const showRail = isWide && pathname !== '/discoverpeople'
 
   return (
-    <Flex maxW={showRail ? MAX_CONTENT_WIDTH_WITH_RAIL : MAX_CONTENT_WIDTH} mx="auto" minH="100vh">
+    // Width follows the screen, not the page, so the sidebar stays put when a page hides the rail (Phase 10 CR1).
+    <Flex maxW={isWide ? MAX_CONTENT_WIDTH_WITH_RAIL : MAX_CONTENT_WIDTH} mx="auto" minH="100vh">
       <Sidebar />
       {/* Flex column so a page can fill the height left under the search bar (flex={1}). */}
       <Flex

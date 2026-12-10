@@ -23,8 +23,8 @@ Update this table at each step. **Done = PR merged into `main`.**
 | 6 | Profile and Edit Profile | `feature/redesign-06-profile` | ✅ Done | #9 | 2026-12-06 |
 | 7 | Notifications | `feature/redesign-07-notifications` | ✅ Done | #10, #11 | 2026-12-06 |
 | 8 | Find Friends and Search | `feature/redesign-08-search-friends` | ✅ Done | #12 | 2026-12-08 |
-| 9 | Background image *(reduced to the sidebar colour, CR2)* | `feature/redesign-09-background` | 🟦 In progress | | |
-| 10 | Performance: dynamic imports | `feature/redesign-10-performance` | ⬜ Not started | | |
+| 9 | Background image *(reduced to the sidebar colour, CR2)* | `feature/redesign-09-background` | ✅ Done | #13 | 2026-12-10 |
+| 10 | Performance: dynamic imports | `feature/redesign-10-performance` | 🟦 In progress | | |
 | **Part B — New features (backend needed)** |||||
 | B0 | Backend: secrets cleanup (gate for all backend work) | `fix/backend-00-secrets` | ⬜ Not started | | |
 | B11 | Backend: social graph extensions | `feature/backend-11-social-graph` | ⬜ Not started | | |
@@ -1279,6 +1279,57 @@ Branch: `feature/redesign-10-performance`
 - **Measure again** with the same method and record the before/after table. Keep a split only where it measurably helps.
 - **Tests:** each lazy route still renders its page; the fallback shows while the chunk loads.
 - No new dependencies. The build output plus Lighthouse are enough.
+
+#### Phase 10 baseline (2026-12-10, `main` @ `2e4a383`)
+`npm run build` (gzip):
+
+| Chunk | Size |
+|---|---|
+| `2.*.chunk.js` (vendor) | 229.38 KB |
+| `main.*.chunk.js` (our code) | 18.72 KB |
+| `runtime-main.*.js` | 0.77 KB |
+| CSS | 0.38 KB |
+| **Total JS, loaded on every page incl. `/login`** | **248.9 KB** |
+
+What the vendor chunk holds (minified, from the source map): `react-dom` 116 KB, `framer-motion` 74 KB (Chakra needs it), Chakra packages ~170 KB, **`emoji-picker-react` 160 KB (42 KB gzip)**, `axios` 14 KB, `react-icons` 12 KB.
+Our code by folder (minified): profile 11 KB, post 11 KB, old auth 10 KB, users 7 KB, compose 6 KB, AppShell 4 KB, notifications 4 KB, feed 2 KB.
+
+Lighthouse (DevTools, mobile preset, production build): *owner to run*. Record Performance, LCP, TBT and JS transferred for `/login` and `/`.
+
+First run (owner, 2026-12-10, deployed `crictweet.netlify.app/`, logged in) — **not usable as the baseline**: it ran the *desktop* preset with Chrome extensions on. Performance 86, FCP 1.0 s, LCP 1.4 s (simulated), TBT 15 ms, CLS 0.145, app JS 242 KB transferred. The whole CLS (0.145) comes from an extension's injected `div#extension-root`, not the app; the app's own shifts total ~0.0003. Observed load was ~14 s because the `/user/login` CORS preflight took 10.4 s (backend cold start), which no front-end change fixes. Re-run in an Incognito window (no extensions), mobile preset.
+
+#### Phase 10 CR1 · Sidebar stays put when a page has no right rail (*owner, 2026-12-10*)
+- **Problem.** On wide desktop the shell's max width switched with the rail (1320px with it, 1100px without). The shell is centred, so on `/discoverpeople` (the only page that hides the rail) the sidebar jumped ~110px right. This is a jump between pages, so CLS does not measure it.
+- **Fix.** `DesktopLayout` sets the max width from the screen size only (`isWide`), not the page. Without the rail, the page column takes its width.
+- **Not covered by tests** (jsdom does not compute Chakra layout): check at ≥1200px that the sidebar doesn't move between `/` and `/discoverpeople`, in light and dark mode.
+
+#### Phase 10 findings
+- **Most of the JS is shared vendor code.** 92% of it is React, Chakra and framer-motion, which every page needs. Route splitting can only move our 18.7 KB, plus any Chakra parts used by just one page (modal, tabs, menu, popper).
+- **The emoji picker is the one big win.** It is 42 KB gzip (17% of all JS). Every visitor downloads it, including on `/login`, but it is used only after a tap on 😊 in the composer.
+- **Prediction for route splitting** (to be confirmed by measuring): `/login` saves ~10–15 KB, and the feed saves a few KB. The cost is one extra request the first time each page opens, plus a brief loader. Per the plan, keep it only if the numbers show a gain.
+- **A failed chunk load blanks the whole app.** This happens after a deploy replaces old chunk files, or on a flaky network. A lazy import that rejects with no error boundary unmounts React. Lazy loading adds this risk, so it ships with a boundary.
+
+#### Phase 10 test scenarios (*awaiting approval*)
+Through the real `App` (`renderApp`). Only the server (`lib/http` / axios) and `emoji-picker-react` are faked.
+
+T51 — Lazy routes
+1. Logged in, each route renders its page: `/`, `/search`, `/discoverpeople`, `/compose/tweet`, `/notifications`, `/ankit`, `/ankit/status/p1`, `/ankit/followers`, `/ankit/following` and `/ankit/bookmarks`. Each one is checked by its own heading or landmark (found with `findBy`, since the chunk loads async).
+2. Logged out, `/login`, `/signin` and `/signup` render their auth screens.
+3. While a page's chunk loads (straight after the first render of `/compose/tweet`), the Loader (`role="status"`, "Loading") shows **inside the app shell**, and the nav is already visible. Then the composer replaces it.
+4. While an auth screen's chunk loads, the full-screen Loader shows.
+
+T52 — Chunk load failure (`ChunkErrorBoundary`)
+1. A child that throws while rendering shows "Couldn't load this page" and a "Reload" button. Nothing else is unmounted: the app shell and nav remain.
+2. "Reload" calls `window.location.reload` (the only way to fetch the new chunk names after a deploy).
+3. Navigating to another route clears the error.
+
+T53 — Emoji picker on demand
+1. On `/compose/tweet`, "Add emoji" opens the picker (`findBy`). Picking an emoji still inserts it at the cursor (existing T-cases, switched to `findBy`).
+2. While the picker chunk loads, a small spinner labelled "Loading emojis" shows where the picker will appear. It does not use the 240px Loader.
+
+**Not covered by tests (build and browser check):** the chunk sizes themselves, that `emoji-picker-react` leaves the vendor chunk, and the Lighthouse numbers. These go in a before/after table.
+
+**Existing tests touched:** tests that use `renderApp` and query straight after rendering switch their first query to `findBy`. No assertions change.
 
 ---
 
