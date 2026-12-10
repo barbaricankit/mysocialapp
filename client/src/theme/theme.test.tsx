@@ -18,6 +18,13 @@ describe('Chakra theme', () => {
     }
   })
 
+  test('the sidebar colours: the mockup blue in light mode, the usual dark colours in dark mode (Phase 9)', () => {
+    const colors = theme.semanticTokens.colors as Record<string, { default: string; _dark: string }>
+
+    expect(colors['bg.sidebar']).toEqual({ default: '#F2F6FF', _dark: colors['bg.canvas']._dark })
+    expect(colors['border.sidebar']).toEqual({ default: '#E5EDFA', _dark: colors['border.subtle']._dark })
+  })
+
   test('starts in light mode even when the OS prefers dark', () => {
     const original = window.matchMedia
     window.matchMedia = (query: string) => ({

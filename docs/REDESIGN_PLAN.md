@@ -23,7 +23,7 @@ Update this table at each step. **Done = PR merged into `main`.**
 | 6 | Profile and Edit Profile | `feature/redesign-06-profile` | ✅ Done | #9 | 2026-12-06 |
 | 7 | Notifications | `feature/redesign-07-notifications` | ✅ Done | #10, #11 | 2026-12-06 |
 | 8 | Find Friends and Search | `feature/redesign-08-search-friends` | ✅ Done | #12 | 2026-12-08 |
-| 9 | Background image | `feature/redesign-09-background` | 🟦 In progress | | |
+| 9 | Background image *(reduced to the sidebar colour, CR2)* | `feature/redesign-09-background` | 🟦 In progress | | |
 | 10 | Performance: dynamic imports | `feature/redesign-10-performance` | ⬜ Not started | | |
 | **Part B — New features (backend needed)** |||||
 | B0 | Backend: secrets cleanup (gate for all backend work) | `fix/backend-00-secrets` | ⬜ Not started | | |
@@ -1231,6 +1231,37 @@ T50 — Contrast (pure functions)
 1. `text.primary` reaches ≥ 4.5:1 on the darkest pixel of `bg_desktop.webp` (`#AFD3F4`) and of `bg_mobile.webp` (`#C5DEF8`). Plus a check that the formula matches the WCAG reference values. *Passes today (11.9 and 13.4); it guards future token changes.*
 
 **Failing before the build:** T49.1, .3, .3b, .5 and .8 (11 cases). T49.2, .4, .6 and .7 pass already: they guard against the artwork spreading.
+
+#### Phase 9 change request (*owner, 2026-12-10, after seeing the build*)
+- **CR1 · No artwork on desktop.**
+  - The panel over the artwork "is not looking good", so the desktop artwork, the white panel and `AppBackground.tsx` are removed.
+  - Right of the sidebar is plain `bg.canvas` again, as before Phase 9.
+  - **The sidebar colour fills the whole left side:** on windows wider than the layout (1100/1320px), a `_before` strip in `bg.sidebar` runs from the sidebar to the window's left edge. Before, the empty margin showed a different background.
+  - **Mobile is unchanged** (the top bars paint the waves).
+  - `bg_desktop.webp` is now unused but stays in `public/` for a future design.
+- **Tests:**
+  - T49.1 is now: at 1280px, the feed, `/notifications`, `/ankit`, `/discoverpeople`, `/compose/tweet` and `/search` show no artwork and no panel. 5 cases failed before the change.
+  - T49.2 is folded into .1.
+  - T49.5 (the desktop `<img>` being decorative) is removed with the `<img>`.
+  - The left strip is a pseudo-element, so jsdom can't see it: browser check.
+
+- **CR2 · No artwork on mobile either** (*owner, 2026-12-10*).
+  - The mobile top bars are plain `bg.canvas` again. `ScreenHeader`, `Notifications` and `SearchPage` are back to their `main` versions.
+  - `lib/useArtwork.ts` is deleted.
+  - **Phase 9 now ships no background image.** What remains: the sidebar's `bg.sidebar` / `border.sidebar` colours and the strip that runs them to the left edge (CR1).
+  - Q1–Q7's artwork decisions are superseded; Q3's dark-artwork request to the designer is dropped.
+- **Tests:**
+  - `AppBackground.test.tsx` (T49) and `theme/contrast.test.ts` (T50) are deleted: they only guarded artwork that no longer exists, and a guard against code nobody writes is dead weight.
+  - T49.8 (the sidebar tokens) moved to `theme/theme.test.tsx`.
+
+#### Phase 9 build notes (2026-12-08, final after CR2 2026-12-10)
+- **Tokens:** `bg.sidebar` (`#F2F6FF`, dark `#0B0F14`) and `border.sidebar` (`#E5EDFA`, dark `#2A313A`) in `theme/foundations.ts`.
+- **`Sidebar`:** uses both tokens, plus a `_before` strip in `bg.sidebar` from the sidebar to the window's left edge.
+- **Checks:** 339 tests pass; `tsc` and `eslint` are clean.
+- **Browser check (owner):**
+  - at 1440px and 2000px: the strip reaches the left edge with no seam, and there is no horizontal scrollbar
+  - dark mode: the strip is the dark canvas
+  - mobile looks as it did before Phase 9
 
 **Follow-up (Q8, later):** the `accent` `#1D8CF0` is 3.5:1 on white, so small link text, the active tab and white-on-blue buttons fail AA. Fix: `brand.600` for text and buttons, theme-wide.
 
