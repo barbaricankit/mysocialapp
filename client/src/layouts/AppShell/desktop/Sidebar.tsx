@@ -24,7 +24,10 @@ export const Sidebar = () => {
       flexShrink={0}
       p={4}
       borderRight="1px solid"
-      borderColor="border.subtle"
+      borderColor="border.sidebar"
+      bg="bg.sidebar"
+      // On screens wider than the layout, the sidebar colour runs to the window's left edge (Phase 9 CR1).
+      _before={{ content: '""', position: 'absolute', top: 0, bottom: 0, right: '100%', w: '100vw', bg: 'bg.sidebar' }}
     >
       <Box px={2} mb={6}>
         <Logo />

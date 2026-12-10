@@ -22,8 +22,8 @@ Update this table at each step. **Done = PR merged into `main`.**
 | 5 | Create post | `feature/redesign-05-create-post` | ✅ Done | #8 | 2026-12-05 |
 | 6 | Profile and Edit Profile | `feature/redesign-06-profile` | ✅ Done | #9 | 2026-12-06 |
 | 7 | Notifications | `feature/redesign-07-notifications` | ✅ Done | #10, #11 | 2026-12-06 |
-| 8 | Find Friends and Search | `feature/redesign-08-search-friends` | 🟦 In progress | | |
-| 9 | Background image | `feature/redesign-09-background` | ⬜ Not started | | |
+| 8 | Find Friends and Search | `feature/redesign-08-search-friends` | ✅ Done | #12 | 2026-12-08 |
+| 9 | Background image *(reduced to the sidebar colour, CR2)* | `feature/redesign-09-background` | 🟦 In progress | | |
 | 10 | Performance: dynamic imports | `feature/redesign-10-performance` | ⬜ Not started | | |
 | **Part B — New features (backend needed)** |||||
 | B0 | Backend: secrets cleanup (gate for all backend work) | `fix/backend-00-secrets` | ⬜ Not started | | |
@@ -1182,6 +1182,90 @@ Branch: `feature/redesign-09-background`
 - Check text contrast against WCAG AA on top of the artwork.
 - Self-host the images in `public/` and compress them (WebP/AVIF).
 - Runs after phases 1–8 are all ✅ Done, and needs the artwork to be shared first.
+
+#### Phase 9 findings (2026-12-08)
+- **Artwork:** `bg_desktop.png` (1536×1024, 853 KB) and `bg_mobile.png` (737×1024, 415 KB). Pale blue waves across the top third, fading to near-white. As WebP at q80: **8.9 KB** and **4.0 KB**.
+- **Contrast (WCAG AA = 4.5:1 for body text), on the darkest artwork pixel (desktop `#A6D3FC`, mobile `#C1DFFD`):**
+
+  | Token | On white | On desktop art | On mobile art |
+  |---|---|---|---|
+  | `text.primary` `#0F1419` | 18.1 | 11.8 ✅ | 13.4 ✅ |
+  | `text.secondary` `#5B6B7B` | 5.4 | **3.5 ❌** | **4.0 ❌** |
+  | `accent` `#1D8CF0` (links) | **3.5 ❌** (already) | **~1.9 ❌** | **~2.2 ❌** |
+  | `like` `#E5385E` | 4.3 | **2.6 ❌** | **3.0 ❌** |
+
+  So text cannot sit straight on the waves. The `accent` failure on white is not new; links have failed AA for small text since Phase 1.
+- **Every sticky bar paints opaque `bg.canvas`:** the mobile header, bottom nav, desktop search bar, `ScreenHeader`, the Notifications and `/search` bars, and `CommentInput`. Over artwork they cut white stripes, and the mobile header sits exactly on the waves.
+- **Dark mode:** this is light artwork. A dark overlay strong enough for dark-mode text leaves the waves almost invisible: a grey wash, not a design.
+
+#### Phase 9 open questions (*all decided 2026-12-08*)
+| # | Question | Proposal |
+|---|---|---|
+| Q1 | Where does text sit? | *Decided 2026-12-08 (owner, from the Showcase mockup; 24px gap and the mobile proposal confirmed).* **Text never sits on the artwork.** Desktop: the sidebar is solid `#F2F6FF` with a `#E5EDFA` right border (tokens `bg.sidebar`, `border.sidebar`; dark mode falls back to `bg.canvas`, `border.subtle`). Right of the sidebar: **the feed (`/`) stays plain white, no artwork.** **Every other page** shows the artwork, with the page drawn as a **white panel** (`bg.canvas`, `borderRadius="card"`, 24px gap from the top, right and bottom edges) so the waves show above and beside it, as in the Showcase's Create a Post. The rail's card keeps its own surface. **Mobile (proposed):** the feed stays white; on other pages the page's own top bar (`ScreenHeader`, the Notifications and `/search` bars) is transparent over the artwork and the content below it is white. The profile has no artwork (its cover is the top). |
+| Q2 | Sticky bars | *Superseded by Q1:* with text on white panels, frosting a white bar over white content changes nothing. **Bars stay opaque inside panels; on mobile the top bars of non-feed pages become transparent (Q1).** |
+| Q3 | Dark mode (D4 says "variant or overlay") | ✅ *Decided: D4 is amended for Phase 9.* **No image in dark mode for now; plain `bg.canvas` dark.** An overlay only produces grey (see findings). Record a "dark artwork" request for the designer; when it arrives, it slots into the same layer. *This departs from D4's wording, so it needs your OK.* |
+| Q4 | Does the art scroll with the page? | ✅ *Decided.* **No, it stays fixed.** A `position: fixed` layer behind the shell, not `background-attachment: fixed` (iOS Safari ignores that). |
+| Q5 | Fit on tall or wide screens | ✅ *Decided.* **Width-fit and anchored to the top**; below the image, the colour sampled from its bottom row fills the rest (the same trick as `AuthLayout`'s `MOBILE_BOTTOM_FILL`). Mobile art below 768px, desktop art from 768px (`isDesktop`). |
+| Q6 | Formats and files | ✅ *Decided: the owner exported them.* `public/bg_desktop.webp` (1536×1024, 15 KB) and `public/bg_mobile.webp` (737×1024, 6.7 KB) are **tracked**. The source PNGs stay untracked. No AVIF. |
+| Q7 | Scope | ✅ *Decided.* **Logged-in app shell only**, including mobile full-screen pages (compose, post detail). The auth pages keep their own artwork. |
+| Q8 | `accent` links fail AA on plain white (3.5:1) | ✅ *Decided: later.* Recorded as a follow-up, not in Phase 9. |
+
+#### Phase 9 test scenarios (*approved 2026-12-08*; written in `layouts/AppShell/AppBackground.test.tsx` and `theme/contrast.test.ts`)
+Panel gap: **24px** (owner). Mobile: as proposed in Q1. Q8 (link contrast): **later**, see follow-ups.
+
+**How the artwork is drawn** (found while writing the tests):
+- **Desktop:** a fixed, decorative `<img alt="" aria-hidden>` (width-fit, top-anchored) on a `#FCFCFE` fill, the colour of the artwork's bottom row. The sidebar and the white panel sit on top of it.
+- **Mobile:** **no fixed layer.** A transparent sticky bar would let the white content scroll visibly underneath it. Instead, each non-feed top bar **paints the artwork itself** (`bg_mobile.webp`, `100vw auto`, anchored to the top). The bar is always at the top of the viewport, so it shows the same slice the layer would.
+
+T49 — App background (the real `App`; every request stays pending)
+1. At 1280px, `/notifications`, `/ankit`, `/discoverpeople`, `/compose/tweet` and `/search` show `bg_desktop.webp`, and `main` is a panel (`borderRadius` `card`).
+2. At 1280px, the feed shows no artwork and is not a panel.
+3. At 375px, `/notifications`, `/discoverpeople` and `/ankit/followers` show only `bg_mobile.webp`, painted by the element holding the page's h1. 3b: on `/search` it is behind the search box and not behind the results.
+4. At 375px, the feed and `/ankit` show no artwork.
+5. The desktop `<img>` has `alt=""` and `aria-hidden="true"`, no `tabindex`, and no `img` role.
+6. `/login` (logged out) shows no app artwork.
+7. In dark mode, `/notifications` at 1280px and at 375px shows no artwork.
+8. The tokens: `bg.sidebar` is `#F2F6FF`, with `bg.canvas` in dark mode; `border.sidebar` is `#E5EDFA`, with `border.subtle` in dark mode. *(jsdom drops `var()` colours, so the sidebar actually using them is a browser check.)*
+
+T50 — Contrast (pure functions)
+1. `text.primary` reaches ≥ 4.5:1 on the darkest pixel of `bg_desktop.webp` (`#AFD3F4`) and of `bg_mobile.webp` (`#C5DEF8`). Plus a check that the formula matches the WCAG reference values. *Passes today (11.9 and 13.4); it guards future token changes.*
+
+**Failing before the build:** T49.1, .3, .3b, .5 and .8 (11 cases). T49.2, .4, .6 and .7 pass already: they guard against the artwork spreading.
+
+#### Phase 9 change request (*owner, 2026-12-10, after seeing the build*)
+- **CR1 · No artwork on desktop.**
+  - The panel over the artwork "is not looking good", so the desktop artwork, the white panel and `AppBackground.tsx` are removed.
+  - Right of the sidebar is plain `bg.canvas` again, as before Phase 9.
+  - **The sidebar colour fills the whole left side:** on windows wider than the layout (1100/1320px), a `_before` strip in `bg.sidebar` runs from the sidebar to the window's left edge. Before, the empty margin showed a different background.
+  - **Mobile is unchanged** (the top bars paint the waves).
+  - `bg_desktop.webp` is now unused but stays in `public/` for a future design.
+- **Tests:**
+  - T49.1 is now: at 1280px, the feed, `/notifications`, `/ankit`, `/discoverpeople`, `/compose/tweet` and `/search` show no artwork and no panel. 5 cases failed before the change.
+  - T49.2 is folded into .1.
+  - T49.5 (the desktop `<img>` being decorative) is removed with the `<img>`.
+  - The left strip is a pseudo-element, so jsdom can't see it: browser check.
+
+- **CR2 · No artwork on mobile either** (*owner, 2026-12-10*).
+  - The mobile top bars are plain `bg.canvas` again. `ScreenHeader`, `Notifications` and `SearchPage` are back to their `main` versions.
+  - `lib/useArtwork.ts` is deleted.
+  - **Phase 9 now ships no background image.** What remains: the sidebar's `bg.sidebar` / `border.sidebar` colours and the strip that runs them to the left edge (CR1).
+  - Q1–Q7's artwork decisions are superseded; Q3's dark-artwork request to the designer is dropped.
+- **Tests:**
+  - `AppBackground.test.tsx` (T49) and `theme/contrast.test.ts` (T50) are deleted: they only guarded artwork that no longer exists, and a guard against code nobody writes is dead weight.
+  - T49.8 (the sidebar tokens) moved to `theme/theme.test.tsx`.
+
+#### Phase 9 build notes (2026-12-08, final after CR2 2026-12-10)
+- **Tokens:** `bg.sidebar` (`#F2F6FF`, dark `#0B0F14`) and `border.sidebar` (`#E5EDFA`, dark `#2A313A`) in `theme/foundations.ts`.
+- **`Sidebar`:** uses both tokens, plus a `_before` strip in `bg.sidebar` from the sidebar to the window's left edge.
+- **Checks:** 339 tests pass; `tsc` and `eslint` are clean.
+- **Browser check (owner):**
+  - at 1440px and 2000px: the strip reaches the left edge with no seam, and there is no horizontal scrollbar
+  - dark mode: the strip is the dark canvas
+  - mobile looks as it did before Phase 9
+
+**Follow-up (Q8, later):** the `accent` `#1D8CF0` is 3.5:1 on white, so small link text, the active tab and white-on-blue buttons fail AA. Fix: `brand.600` for text and buttons, theme-wide.
+
+**Not covered by tests (browser check):** the panel's gap and corners against the mockup, the fixed layer while scrolling, the bottom fill seam on a 2000px-tall window, the gutters at 1440px and 2000px, and dark mode.
 
 ### Phase 10 — Performance: dynamic imports
 Branch: `feature/redesign-10-performance`

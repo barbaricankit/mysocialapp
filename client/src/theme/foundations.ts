@@ -23,6 +23,9 @@ export const semanticTokens = {
     'bg.surface': { default: '#F5F8FC', _dark: '#151A21' }, // cards, inputs
     'bg.subtle': { default: '#EAF3FE', _dark: '#1A2737' }, // chips, hover, selected rows
     'border.subtle': { default: '#E6ECF2', _dark: '#2A313A' },
+    // Desktop sidebar, solid over the artwork (Phase 9 Q1). Dark mode has no artwork, so the usual colours.
+    'bg.sidebar': { default: '#F2F6FF', _dark: '#0B0F14' },
+    'border.sidebar': { default: '#E5EDFA', _dark: '#2A313A' },
     'text.primary': { default: '#0F1419', _dark: '#E7E9EA' },
     'text.secondary': { default: '#5B6B7B', _dark: '#8B98A5' }, // handles, timestamps, counts
     accent: { default: 'brand.500', _dark: 'brand.400' }, // links, active tab, primary buttons
